@@ -47,7 +47,7 @@ let private grammars =
         from
             "fsharp"
             "https://github.com/MangelMaxime/tree-sitter-fsharp"
-            "9f15966976f0e96c40b8be1efdf4b922d29ec0c9"
+            "b044f2106c7a549e53ea410ebfba036d6447a118"
         from
             "c_sharp"
             "https://github.com/tree-sitter/tree-sitter-c-sharp"
