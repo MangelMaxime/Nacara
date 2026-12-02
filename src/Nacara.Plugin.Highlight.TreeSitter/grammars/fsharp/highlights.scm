@@ -1,28 +1,16 @@
 [
-  "namespace"
-  "module"
-  "open"
-  "type"
   "let"
-  "rec"
   "fun"
   "as"
   "in"
-  "inline"
-  "mutable"
   "of"
   "member"
-  "override"
-  "default"
-  "abstract"
   "inherit"
   "interface"
-  "static"
   "val"
   "do"
   "use"
   "new"
-  "exception"
   "extern"
   "do!"
   "get" "set" "and"
@@ -31,13 +19,20 @@
   "delegate"
   "struct"
   "class"
+  "fixed"
 ] @keyword
 
+(namespace_decl "global" @namespace)
+
+; Declaration keywords (D16) and imports (D13).
+["type" "module" "namespace" "exception"] @keyword.storage.type
+"open" @keyword.control.import
+
+; Modifiers and access keywords (D17).
 [
-  "private"
-  "internal"
-  "public"
-] @keyword.control.access
+  "rec" "inline" "mutable" "static" "abstract" "override" "default"
+  "private" "internal" "public"
+] @keyword.storage.modifier
 
 ; Unary prefix operators on a single expression — same semantic role as
 ; `not`/`nameof`/etc., so they share the @keyword.operator slot rather
@@ -51,10 +46,10 @@
 ; The `&` combining an and-pattern (`A a & B b`) is a pattern combinator like the
 ; or-pattern `|`, so it shares the @keyword.control slot rather than @operator.
 (and_pattern "&" @keyword.control)
-; The `&` combining a flexible-type intersection (`#A & #B`) is a type operator,
-; like the tuple-type `*` → @operator.
-(type_intersection "&" @operator)
 (optional_named_arg "?" @operator)
+(tuple_param "?" @operator)
+(parameter "?" @operator)
+(unary_expression ["%" "%%"] @operator)
 (deref_expression "!" @operator)
 (prefix_bang_expression operator: (bang_op) @operator)
 ; `!`-led custom operator as a value / name (`(!!)`, `(!%)`) — colour it like
@@ -87,7 +82,7 @@
   "if" "then" "else" "elif"
   "match" "with" "when"
   "try" "finally"
-  "for" "while" "to" "downto"
+  "for" "while" "while!" "to" "downto"
   "return" "return!"
   "yield" "yield!"
   "match!"
@@ -116,12 +111,18 @@
   "~~~"
   "<-"
   ".."
+  "..."
   ":>"
   ":?>"
   ":?"
 ] @operator
 
 (symbolic_op) @operator
+
+; Type-level `*`, `&` and `->` are keywords (D25), not value operators.
+(tuple_type "*" @keyword)
+(type_intersection "&" @keyword)
+(function_type "->" @keyword)
 
 ":" @punctuation.delimiter
 
@@ -138,12 +139,15 @@
   "|}"
   "[<"
   ">]"
+  ".["
 ] @punctuation.bracket
 
 (typed_quotation "<@" @punctuation.special)
 (typed_quotation "@>" @punctuation.special)
 (untyped_quotation "<@@" @punctuation.special)
 (untyped_quotation "@@>" @punctuation.special)
+; Inline IL `(# "cgt" x y : int #)` brackets read like quotation brackets (D26).
+(inline_il_expression ["(#" "#)"] @punctuation.special)
 
 [
   ";"
@@ -160,8 +164,8 @@
 (preproc_else_kw) @keyword.directive
 (line_directive) @keyword.directive
 (preproc_endif_kw) @keyword.directive
-; the `#if`/`#elif` condition (`FABLE_COMPILER || …`) is left UNCOLOURED (default)
-; — only the directive keyword is highlighted, not the symbols in the condition.
+(preproc_symbol) @constant
+(preproc_expression "!" @operator)
 (shebang) @keyword.directive
 
 (line_comment) @comment.line
@@ -205,34 +209,21 @@
 (active_pattern_expression (active_pattern_member) @function)
 
 (let_binding
-  name: (identifier) @function
-  parameters: (parameter
-    (identifier) @variable.parameter)*)
-
-(let_binding
-  name: (operator_name) @function
-  parameters: (parameter
-    (identifier) @variable.parameter)*)
+  name: (identifier) @function)
+(let_binding (parameter (identifier) @variable.parameter))
 
 (let_decl_indented
   name: (active_pattern_name) @function)
 
 (let_decl_indented
-  name: (identifier) @function
-  parameters: (parameter
-    (identifier) @variable.parameter)*)
-
-(let_decl_indented
-  name: (operator_name) @function
-  parameters: (parameter
-    (identifier) @variable.parameter)*)
+  name: (identifier) @function)
+(let_decl_indented (parameter (identifier) @variable.parameter))
 
 ; `let x = … in …` (explicit-`in` form) puts the binding name directly on
 ; let_expression (not a let_decl_indented child), so it needs its own rule.
 (let_expression
-  name: (identifier) @function
-  parameters: (parameter
-    (identifier) @variable.parameter)*)
+  name: (identifier) @function)
+(let_expression (parameter (identifier) @variable.parameter))
 
 ; A lowercase identifier in an `identifier_pattern` is a value BINDING — the
 ; names introduced by `match`/`function`/`fun`/`let` patterns (`Some v`,
@@ -296,13 +287,13 @@
   (#match? @function "^[a-z_]"))
 
 (let_and_binding
-  name: (identifier) @function
-  parameters: (parameter
-    (identifier) @variable.parameter)*)
+  name: (identifier) @function)
+(let_and_binding (parameter (identifier) @variable.parameter))
 
-(lambda_expression
-  (parameter
-    (identifier) @variable.parameter)*)
+(let_and_binding
+  name: (active_pattern_name) @function)
+
+(lambda_expression (parameter (identifier) @variable.parameter))
 
 ; `tuple_param` is the per-element parameter shape inside `primary_constructor`
 ; and (via `tuple_params`) `secondary_constructor` — e.g. `type C(x: int, y: int)`
@@ -419,6 +410,7 @@
 (measure_power_type (long_identifier (identifier) @type))
 (measure_expression (long_identifier (identifier) @type))
 (type_check_pattern (long_identifier (identifier) @type))
+(type_check_pattern (identifier) @variable)
 
 ; In an explicit type-argument application (`Map.empty<string, _>`),
 ; the `_` is the inference placeholder, not a real type. Re-capture
@@ -494,7 +486,7 @@
 ; Coloured like let-binding params (the let/lambda rules don't cover members, so
 ; without this a member's curried params render as plain text). Tuple-style
 ; member params `M(x, y)` are already handled by the `tuple_param` rule above.
-(member_defn parameters: (parameter (identifier) @variable.parameter))
+(member_defn (parameter (identifier) @variable.parameter))
 
 (property_accessor (parameter (identifier) @variable.parameter))
 
@@ -699,6 +691,69 @@
 ((application_expression
    . (long_identifier . (identifier) @function .))
  (#match? @function "^[a-z_]"))
+
+;  A bare capitalised name used as a value (`None`, `ValueNone`, `Aligned`) is a
+; union case or constructor with no arguments; the applied form is the rule above.
+; Listed by expression parent so a type name in a type position is untouched.
+([
+   (match_arm (long_identifier . (identifier) @constructor .))
+   (tuple_expression (long_identifier . (identifier) @constructor .))
+   (binary_expression (long_identifier . (identifier) @constructor .))
+   (if_expression (long_identifier . (identifier) @constructor .))
+   (list_expression (long_identifier . (identifier) @constructor .))
+   (array_expression (long_identifier . (identifier) @constructor .))
+   (parenthesized_expression (long_identifier . (identifier) @constructor .))
+   (sequence_expression (long_identifier . (identifier) @constructor .))
+   (let_binding (long_identifier . (identifier) @constructor .))
+   (let_decl_indented (long_identifier . (identifier) @constructor .))
+   (let_expression (long_identifier . (identifier) @constructor .))
+   (ce_result_expr (long_identifier . (identifier) @constructor .))
+   (match_expression (long_identifier . (identifier) @constructor .))
+   (member_defn (long_identifier . (identifier) @constructor .))
+   (lambda_expression (long_identifier . (identifier) @constructor .))
+   (application_expression (long_identifier . (identifier) @constructor .))
+   (bracket_index_expression (long_identifier . (identifier) @constructor .))
+   (index_expression (long_identifier . (identifier) @constructor .))
+   (record_expression (long_identifier . (identifier) @constructor .))
+   (anonymous_record_expression (long_identifier . (identifier) @constructor .))
+   (struct_tuple_expression (long_identifier . (identifier) @constructor .))
+   (record_field value: (long_identifier . (identifier) @constructor .))
+ ] (#match? @constructor "^[A-Z]"))
+
+; Builtin types (D8): only in type positions, so `string x` stays a call.
+((type_expression (long_identifier . (identifier) @type.builtin .))
+ (#match? @type.builtin "^(int|string|unit|bool|float|obj|exn|char|byte|sbyte|int8|int16|int32|int64|uint8|uint16|uint32|uint64|float32|double|single|decimal|nativeint|unativeint|bigint|option|voption|list|array|seq|Result|ResizeArray|Map|Set|Async|Task)$"))
+
+; `[<Literal>] let X = 1` declares a constant (D19).
+((let_binding (attribute (attribute_target name: (long_identifier) @attribute)) name: (identifier) @constant)
+ (#eq? @attribute "Literal"))
+
+; `Inner.v`, `A.B.c`, `List.map` passed as a value (D3): a capitalised path with a
+; lowercase last segment is a module-qualified let binding. One fully anchored
+; pattern per length: the highlighter keeps only one of two matches of the same
+; pattern that capture the same node, so an unanchored middle segment loses.
+((long_identifier . (identifier) @namespace . (identifier) @function .)
+ (#match? @namespace "^[A-Z]") (#match? @function "^[a-z_]"))
+((long_identifier . (identifier) @namespace . (identifier) @namespace . (identifier) @function .)
+ (#match? @namespace "^[A-Z]") (#match? @function "^[a-z_]"))
+((long_identifier . (identifier) @namespace . (identifier) @namespace . (identifier) @namespace . (identifier) @function .)
+ (#match? @namespace "^[A-Z]") (#match? @function "^[a-z_]"))
+
+; `x.ToString()`, `directory.Create()` (D4): an applied member is a method call. The
+; D3 rules below recolour the capitalised-root cases.
+(application_expression . (long_identifier (identifier) . (identifier) @function.method .))
+
+; `File.OpenRead x`, `List.map f`, `System.IO.Path.Combine(a, b)` (D3, D6): every
+; capitalised qualifier of a call is a namespace and the applied last segment is
+; the function called, whatever its case.
+((application_expression . (long_identifier . (identifier) @namespace . (identifier) @function .))
+ (#match? @namespace "^[A-Z]"))
+((application_expression . (long_identifier . (identifier) @namespace . (identifier) @namespace . (identifier) @function .))
+ (#match? @namespace "^[A-Z]"))
+((application_expression . (long_identifier . (identifier) @namespace . (identifier) @namespace . (identifier) @namespace . (identifier) @function .))
+ (#match? @namespace "^[A-Z]"))
+((application_expression . (long_identifier . (identifier) @namespace . (identifier) @namespace . (identifier) @namespace . (identifier) @namespace . (identifier) @function .))
+ (#match? @namespace "^[A-Z]"))
 
 ; Type name in new expressions (not wrapped in type_expression so needs its own capture)
 (new_expression (long_identifier) @type)
