@@ -1,0 +1,98 @@
+# Pins the latest release of tree-sitter-fsharp in build/Commands/TreeSitter/Bundle.fs and rebuilds
+# the F# grammar the tree-sitter plugin ships. The changes go on one branch, with one pull request
+# that later releases keep updating until it is merged.
+name: Update the F# grammar
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-fsharp-grammar
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BRANCH: chore/update-fsharp-grammar
+      UPSTREAM: MangelMaxime/tree-sitter-fsharp
+      BUNDLE: build/Commands/TreeSitter/Bundle.fs
+      GRAMMARS: src/Nacara.Plugin.Highlight.TreeSitter/grammars
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Find the latest release
+        id: release
+        run: |
+          tag=$(gh api "repos/$UPSTREAM/releases/latest" --jq .tag_name)
+          sha=$(gh api "repos/$UPSTREAM/commits/$tag" --jq .sha)
+          current=$(grep -A2 '"fsharp"' "$BUNDLE" | grep -oE '[0-9a-f]{40}')
+
+          if [ -z "$current" ]; then
+            echo "::error::Could not find the F# commit in $BUNDLE"
+            exit 1
+          fi
+
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "current=$current" >> "$GITHUB_OUTPUT"
+
+          if [ "$sha" = "$current" ]; then
+            echo "The F# grammar is already at $tag ($sha)"
+            echo "outdated=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "outdated=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-dotnet@v6
+        if: steps.release.outputs.outdated == 'true'
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@v7
+        if: steps.release.outputs.outdated == 'true'
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Build the grammar
+        if: steps.release.outputs.outdated == 'true'
+        env:
+          CURRENT: ${{ steps.release.outputs.current }}
+          SHA: ${{ steps.release.outputs.sha }}
+        run: |
+          sed -i "s/$CURRENT/$SHA/" "$BUNDLE"
+          ./build.sh tree-sitter bundle --language fsharp
+
+      - name: Open or update the pull request
+        if: steps.release.outputs.outdated == 'true'
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          SHA: ${{ steps.release.outputs.sha }}
+        run: |
+          url="https://github.com/$UPSTREAM/releases/tag/$TAG"
+          title="feat(treesitter): update the F# grammar to $TAG"
+          body="Pins [$UPSTREAM $TAG]($url) (\`$SHA\`) and rebuilds the F# grammar."
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git add "$BUNDLE" "$GRAMMARS/fsharp" "$GRAMMARS/NOTICES.md"
+          git commit --message "$title"
+          git push --force origin "$BRANCH"
+
+          pr=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number')
+
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --title "$title" --body "$body"
+          else
+            gh pr create --base main --head "$BRANCH" --title "$title" --body "$body"
+          fi

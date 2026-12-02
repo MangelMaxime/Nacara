@@ -93,6 +93,7 @@ let main args =
                     .AddCommand<BundleCommand>("bundle")
                     .WithDescription("Build the grammars that ship inside the package")
                     .WithExample("tree-sitter bundle")
+                    .WithExample("tree-sitter bundle --language fsharp")
                 |> ignore
 
                 treeSitter

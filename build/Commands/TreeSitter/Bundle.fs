@@ -11,6 +11,7 @@ module EasyBuild.Commands.TreeSitter.Bundle
 
 open System.ComponentModel
 open System.IO
+open Spectre.Console
 open Spectre.Console.Cli
 open Nacara.Core
 open Nacara.Plugins.Internal
@@ -124,6 +125,22 @@ type BundleSettings() =
     [<Description("Where to put the grammars. Defaults to where the package reads them from.")>]
     member val Output: string = null with get, set
 
+    [<CommandOption("-l|--language <LANGUAGE>")>]
+    [<Description("Build only this language. The others keep what is already there.")>]
+    member val Language: string = null with get, set
+
+    override this.Validate() =
+        if
+            isNull this.Language
+            || grammars |> List.exists (fun bundled -> bundled.Language = this.Language)
+        then
+            ValidationResult.Success()
+        else
+            let known = grammars |> List.map _.Language |> String.concat ", "
+
+            ValidationResult.Error
+                $"No bundled grammar is called '%s{this.Language}'. Known: %s{known}"
+
 /// <summary>Builds every grammar the package ships, and writes what they came from.</summary>
 type BundleCommand() =
     inherit Command<BundleSettings>()
@@ -136,10 +153,16 @@ type BundleCommand() =
             else
                 settings.Output
 
+        let selected =
+            grammars
+            |> List.filter (fun bundled ->
+                isNull settings.Language || bundled.Language = settings.Language
+            )
+
         Directory.CreateDirectory destination |> ignore
 
         let built =
-            grammars
+            selected
             |> List.map (fun bundled ->
                 let result =
                     Toolchain.ensure
@@ -185,7 +208,7 @@ type BundleCommand() =
                 yield ""
                 yield "| Language | Repository | Commit |"
                 yield "|---|---|---|"
-                for bundled, _ in built ->
+                for bundled in grammars ->
                     $"| `%s{bundled.Language}` | [%s{bundled.Repository}](%s{bundled.Repository}) | `%s{bundled.Reference.Substring(0, 10)}` |"
             ]
             |> String.concat "\n"
@@ -195,7 +218,7 @@ type BundleCommand() =
         let total = built |> List.sumBy snd
         Log.success $"%i{List.length built} grammars, %i{total / 1024L} KB"
 
-        if List.length built = List.length grammars then
+        if List.length built = List.length selected then
             0
         else
             1
