@@ -196,7 +196,9 @@ type DocsOptions =
         /// <summary>Which groups are pruned, once a menu is over
         /// <see cref="P:Nacara.Theme.DocsOptions.MenuLimit" />.</summary>
         /// <remarks>A group of more than this keeps the trail to the page being read and a link to
-        /// its own page; a smaller one is written whole.</remarks>
+        /// its own page. Then, while the menu is over
+        /// <see cref="P:Nacara.Theme.DocsOptions.MenuLimit" />, the largest group that does not
+        /// lead to the page being read keeps only the link. <c>0</c> prunes no group.</remarks>
         MenuGroupLimit: int
     }
 
