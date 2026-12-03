@@ -1,5 +1,8 @@
 ---
 last_commit_released: 6602c4d64e2751e5457356f852a3fe963e7ec169
+depends_on:
+  - ../Nacara.Theme.Core/
+  - ../Nacara.Theme.Docs/
 ---
 
 # Changelog
