@@ -1,5 +1,5 @@
 ---
-last_commit_released: 6602c4d64e2751e5457356f852a3fe963e7ec169
+last_commit_released: 674a7ba831f47634ebe9011e49ad75f1e941834c
 ---
 
 # Changelog
@@ -11,6 +11,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 This changelog is generated using [EasyBuild.ShipIt](https://github.com/easybuild-org/EasyBuild.ShipIt).
 
 ⚠ Only edit the front matter metadata at the top of this file. All other changes will be overwritten when a new release is created.
+
+## 1.0.0-beta.2 - 2026-12-03
+
+### 🚀 Features
+
+* *(theme-docs)* Fold the largest menu groups until the menu fits (#280) ([fe405f6](https://github.com/MangelMaxime/Nacara/commit/fe405f602941462d43f71e62cf4bfba27aae2076))
+
+<strong><small>[View changes on Github](https://github.com/MangelMaxime/Nacara/compare/6602c4d64e2751e5457356f852a3fe963e7ec169..674a7ba831f47634ebe9011e49ad75f1e941834c)</small></strong>
 
 ## 1.0.0-beta.1 - 2026-11-20
 
