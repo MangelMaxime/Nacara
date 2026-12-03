@@ -135,10 +135,12 @@ module Sidebar =
             | MenuLink _ -> false
         )
 
+    let private more (site: SiteInfo) (pages: Page list) (path: string) (hidden: int) =
+        match Pages.find pages path with
+        | Some page when hidden > 0 -> [ Menu.link $"%i{hidden} more" (site.UrlOf page.Route) ]
+        | _ -> []
+
     /// <summary>The menu as it is written into this page.</summary>
-    /// <remarks>A group of thousands of pages would otherwise be written into every page of the
-    /// site. Above the limit a group keeps the trail to the page being read and a link to its own
-    /// page, which lists the rest.</remarks>
     let rec private pruned
         (site: SiteInfo)
         (current: Page)
@@ -157,14 +159,12 @@ module Sidebar =
                 let kept = children |> List.filter (fun child -> holds pages current [ child ])
                 let hidden = List.length children - List.length kept
 
-                let rest =
-                    match Pages.find pages path with
-                    | Some page when hidden > 0 ->
-                        [ Menu.link $"%i{hidden} more" (site.UrlOf page.Route) ]
-                    | _ -> []
-
                 { item with
-                    Entry = MenuGroup(path, pruned site current pages limit kept @ rest)
+                    Entry =
+                        MenuGroup(
+                            path,
+                            pruned site current pages limit kept @ more site pages path hidden
+                        )
                 }
             | MenuGroup(path, children) ->
                 { item with
@@ -173,6 +173,68 @@ module Sidebar =
             | MenuPage _
             | MenuLink _ -> item
         )
+
+    /// <summary>The outermost groups that do not lead to the page being read, and how many
+    /// entries each holds.</summary>
+    let rec private beside (pages: Page list) (current: Page) (items: MenuItem list) =
+        items
+        |> List.collect (fun item ->
+            match item.Entry with
+            | MenuSection(_, children) -> beside pages current children
+            | MenuGroup(_, children) when holds pages current [ item ] ->
+                beside pages current children
+            | MenuGroup(path, children) -> [ path, MenuStore.size children ]
+            | MenuPage _
+            | MenuLink _ -> []
+        )
+
+    /// <summary>The menu with its largest groups beside the trail folded, until it holds no more
+    /// than <c>limit</c> entries.</summary>
+    let private folded
+        (site: SiteInfo)
+        (current: Page)
+        (pages: Page list)
+        (limit: int)
+        (items: MenuItem list)
+        =
+        let folds =
+            beside pages current items
+            |> List.filter (fun (_, size) -> size > 1)
+            |> List.sortByDescending snd
+            |> List.fold
+                (fun (total, folds) (path, size) ->
+                    if total <= limit then
+                        total, folds
+                    else
+                        total - size + 1, Set.add path folds
+                )
+                (MenuStore.size items, Set.empty)
+            |> snd
+
+        let rec fold (items: MenuItem list) =
+            items
+            |> List.map (fun item ->
+                match item.Entry with
+                | MenuSection(label, children) ->
+                    { item with
+                        Entry = MenuSection(label, fold children)
+                    }
+                | MenuGroup(path, children) when Set.contains path folds ->
+                    { item with
+                        Entry = MenuGroup(path, more site pages path (List.length children))
+                    }
+                | MenuGroup(path, children) ->
+                    { item with
+                        Entry = MenuGroup(path, fold children)
+                    }
+                | MenuPage _
+                | MenuLink _ -> item
+            )
+
+        if Set.isEmpty folds then
+            items
+        else
+            fold items
 
     let rec private nodes (scope: PageScope) (items: MenuItem list) : MenuNode list =
         let current = scope.Page
@@ -253,8 +315,10 @@ module Sidebar =
         let declared =
             whole
             |> Option.map (fun items ->
-                if prunes then
-                    pruned scope.Site scope.Page scope.Pages options.MenuGroupLimit items
+                if prunes && options.MenuGroupLimit > 0 then
+                    items
+                    |> pruned scope.Site scope.Page scope.Pages options.MenuGroupLimit
+                    |> folded scope.Site scope.Page scope.Pages options.MenuLimit
                 else
                     items
             )

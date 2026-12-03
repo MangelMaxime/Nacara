@@ -126,17 +126,18 @@ the part the page holds.
 Every page of a section contains the menu of that section. In a section of thousands of pages, such
 as a generated API reference, this makes every page large.
 
-When a section's menu has more than 500 entries, the theme prunes it. In a pruned menu, a group of
-more than 150 pages shows only:
+When a section's menu has more than 500 entries, the theme prunes it:
 
-- the entries that lead to the page being read;
-- a "_N_ more" link to the page of the group.
+1. A group of more than 150 pages shows only the entries that lead to the page being read, and a
+   "_N_ more" link to the page of the group.
+2. While the menu still has more than 500 entries, the largest group that does not lead to the page
+   being read shows only a "_N_ more" link to the page of the group.
 
 A menu of 500 entries or fewer is written whole.
 
 | Option | Default | Effect |
 |---|---|---|
-| `Theme.menuLimit` | `500` | Number of entries above which a section's menu is pruned. `0` never prunes. |
+| `Theme.menuLimit` | `500` | Number of entries above which a section's menu is pruned, and that a pruned menu is reduced to. `0` never prunes. |
 | `Theme.menuGroupLimit` | `150` | Number of pages above which a group of a pruned menu is cut. `0` cuts no group. |
 
 ```fsharp

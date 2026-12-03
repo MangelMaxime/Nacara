@@ -198,6 +198,99 @@ let all =
             )
 
             test (
+                "a pruned menu folds the largest groups away from the page being read",
+                fun _ ->
+                    let root = Fixture.copyToTemporaryDirectory ()
+
+                    let groups =
+                        [
+                            "a", 3
+                            "b", 4
+                            "c", 2
+                        ]
+
+                    let write (path: string) (title: string) =
+                        File.WriteAllText(
+                            Path.Combine(AbsolutePath.value root, $"docs/guide/%s{path}.md"),
+                            $"---\ntitle: %s{title}\n---\n\nOne of many.\n"
+                        )
+
+                    for name, count in groups do
+                        write name $"Group %s{name.ToUpperInvariant()}"
+
+                        for index in 1..count do
+                            write
+                                $"%s{name}-%i{index}"
+                                $"Member %s{name.ToUpperInvariant()}%i{index}"
+
+                    let menu =
+                        [
+                            for name, count in groups ->
+                                Menu.group
+                                    $"guide/%s{name}.md"
+                                    [
+                                        for index in 1..count ->
+                                            Menu.page $"guide/%s{name}-%i{index}.md"
+                                    ]
+                        ]
+
+                    let build (menuLimit: int) (groupLimit: int) =
+                        let theme =
+                            Theme.defaults
+                            |> Theme.menu "guide" menu
+                            |> Theme.menuLimit menuLimit
+                            |> Theme.menuGroupLimit groupLimit
+
+                        let site =
+                            Site.create "Fixture"
+                            |> Site.baseUrl "/"
+                            |> Site.output "output"
+                            |> Site.noStaticFiles
+                            |> Markdown.register
+                            |> Theme.register theme
+                            |> Site.collection (Theme.docs theme "docs")
+
+                        Build.run root site |> ignore
+
+                        File.ReadAllText(
+                            Path.Combine(AbsolutePath.value root, "output/guide/a-2/index.html")
+                        )
+
+                    let some = build 10 100
+
+                    for index in 1..3 do
+                        assertThat
+                            (some.Contains $">Member A%i{index}<")
+                            (tag $"the group being read keeps Member A%i{index}" >> isTrue)
+
+                    assertThat
+                        (some.Contains ">Member B1<")
+                        (tag "the largest group beside it is folded" >> isFalse)
+
+                    assertThat
+                        (some.Contains ">4 more<" && some.Contains "href=\"/guide/b/\"")
+                        (tag "into a count, pointing at its own page" >> isTrue)
+
+                    assertThat
+                        (some.Contains ">Member C1<" && some.Contains ">Member C2<")
+                        (tag "a smaller one is left whole once the menu fits" >> isTrue)
+
+                    let all = build 1 100
+
+                    assertThat
+                        (all.Contains ">Member C1<")
+                        (tag "a menu that cannot fit folds every group beside the page" >> isFalse)
+
+                    assertThat (all.Contains ">2 more<") (tag "each into its own count" >> isTrue)
+
+                    let none = build 1 0
+
+                    assertThat
+                        (none.Contains ">Member B1<")
+                        (tag "a group limit of 0 folds no group" >> isTrue)
+            )
+
+            test (
                 "a pruned menu is written out whole for the filter to search",
                 fun _ ->
                     let root = Fixture.copyToTemporaryDirectory ()
