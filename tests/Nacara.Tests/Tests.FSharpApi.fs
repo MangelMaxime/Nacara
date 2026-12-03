@@ -66,6 +66,8 @@ let private engine =
 let all =
     testList (
         "Api",
+        // A test that reads an assembly with the F# compiler took 27 s on a macos-15-intel runner.
+        Scriptorium.Quill.Configurers.timeout 120_000,
         [
             test (
                 "a page opens with what it is, then an index, then the members",

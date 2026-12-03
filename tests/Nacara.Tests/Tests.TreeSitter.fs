@@ -41,6 +41,8 @@ let private highlighter () = configured []
 let all =
     testList (
         "TreeSitter",
+        // Loading every shipped grammar took 18 s on a macos-15-intel runner.
+        Scriptorium.Quill.Configurers.timeout 120_000,
         [
             test (
                 "a site can colour code the browser only has at runtime",

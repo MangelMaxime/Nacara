@@ -18,6 +18,8 @@ let private read (root: AbsolutePath) (path: string) =
 let all =
     testList (
         "LiveExample",
+        // A test that asks MSBuild about a project took 68 s on a windows-11-arm runner.
+        Scriptorium.Quill.Configurers.timeout 120_000,
         [
             test (
                 "a live fence reaches the markup, so the browser can find it",
