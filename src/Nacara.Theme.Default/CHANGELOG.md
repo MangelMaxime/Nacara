@@ -1,5 +1,5 @@
 ---
-last_commit_released: 6602c4d64e2751e5457356f852a3fe963e7ec169
+last_commit_released: 1d9c1495cf71ac7d8366f658bc7611f4b5d72aa6
 depends_on:
   - ../Nacara.Theme.Core/
   - ../Nacara.Theme.Docs/
@@ -14,6 +14,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 This changelog is generated using [EasyBuild.ShipIt](https://github.com/easybuild-org/EasyBuild.ShipIt).
 
 ⚠ Only edit the front matter metadata at the top of this file. All other changes will be overwritten when a new release is created.
+
+## 1.0.0-beta.16 - 2026-12-03
+
+### 🐞 Bug Fixes
+
+* *(theme-default)* Depend on Nacara.Theme.Docs 1.0.0-beta.2 ([1d9c149](https://github.com/MangelMaxime/Nacara/commit/1d9c1495cf71ac7d8366f658bc7611f4b5d72aa6))
+
+<strong><small>[View changes on Github](https://github.com/MangelMaxime/Nacara/compare/6602c4d64e2751e5457356f852a3fe963e7ec169..1d9c1495cf71ac7d8366f658bc7611f4b5d72aa6)</small></strong>
 
 ## 1.0.0-beta.15 - 2026-11-20
 
