@@ -796,6 +796,28 @@ let all =
             )
 
             test (
+                "an F# extension member says which type it extends, whatever its parameters",
+                fun _ ->
+                    let members = (declaration "Extensions").Members
+
+                    for name in
+                        [
+                            "IsUsableName"
+                            "Placeholder"
+                        ] do
+                        let extension = members |> List.tryFind (fun item -> item.Name = name)
+
+                        assertThat
+                            (extension |> Option.map _.Kind)
+                            (tag $"%s{name} is read as an extension"
+                             >> isEqualTo (Some FSharpApiMemberKind.Extension))
+
+                        assertThat
+                            (extension |> Option.bind _.Extends)
+                            (tag $"%s{name} points at String" >> isEqualTo (Some "String"))
+            )
+
+            test (
                 "an extension on a type we publish is shown on that type",
                 fun _ ->
                     let person =
