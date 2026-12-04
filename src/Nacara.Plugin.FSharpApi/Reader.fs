@@ -74,7 +74,9 @@ module Reader =
                     attribute.AttributeType.DisplayName.StartsWith "Extension"
                 )
 
-            if not (value.IsExtensionMember || marked) then
+            if value.IsExtensionMember then
+                value.ApparentEnclosingEntity |> Option.map _.DisplayName
+            elif not marked then
                 None
             else
                 value.CurriedParameterGroups

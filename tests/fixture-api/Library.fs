@@ -126,6 +126,8 @@ module Extensions =
         /// <summary>Whether this is a name this library would accept.</summary>
         member this.IsUsableName: bool = failwith "documentation only"
 
+        static member Placeholder(length: int) : string = failwith "documentation only"
+
 /// <summary>The same thing, written the way C# callers need it.</summary>
 [<Extension>]
 type StringExtensions =
