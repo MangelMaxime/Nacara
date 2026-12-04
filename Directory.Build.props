@@ -23,6 +23,8 @@
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
         <WarnOn>3390;$(WarnOn)</WarnOn>
+        <!-- F# 11 reuses an overload picked for another explicit type argument: https://github.com/dotnet/fsharp/issues/20934#issuecomment-7412062912 -->
+        <OtherFlags>$(OtherFlags) --disableLanguageFeature:MethodOverloadsCache</OtherFlags>
         <Authors>Maxime Mangel</Authors>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageOutputPath>$(MSBuildThisFileDirectory)dist</PackageOutputPath>
