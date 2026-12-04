@@ -209,6 +209,13 @@ module XmlDocs =
 
                         Some(name.Value, entry)
                 )
+                // The F# compiler gives overloads that differ only by return type the same id.
+                |> Seq.groupBy fst
+                |> Seq.choose (fun (id, entries) ->
+                    match List.ofSeq entries with
+                    | [ (_, entry) ] -> Some(id, entry)
+                    | _ -> None
+                )
                 |> Map.ofSeq
             with _ ->
                 Map.empty

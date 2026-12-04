@@ -870,6 +870,19 @@ let all =
                         (page.Contains "id=\"parse\"" && page.Contains "id=\"parse-1\"")
                         (tag "each on an anchor of its own" >> isTrue)
 
+                    assertThat
+                        (parses |> List.map _.Doc.Summary)
+                        (tag "the compiler gives both one doc id, so neither is given a summary"
+                         >> isEqualTo
+                             [
+                                 None
+                                 None
+                             ])
+
+                    assertThat
+                        ((declaration "Reading").Doc.Summary)
+                        (tag "and the type they belong to keeps its own"
+                         >> isEqualTo (Some "Values read from text."))
             )
 
             test (
