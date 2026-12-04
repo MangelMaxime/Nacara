@@ -118,6 +118,30 @@ type Piped =
         Value: string
     }
 
+/// <summary>A point on a plane.</summary>
+type Flat =
+    {
+        X: float
+        Y: float
+    }
+
+/// <summary>A point in space.</summary>
+type Spatial =
+    {
+        ...Flat
+        Z: float
+    }
+
+/// <summary>Values read from text.</summary>
+type Reading =
+    /// <summary>Reads a whole number.</summary>
+    [<AllowOverloadOnReturnType>]
+    static member Parse(text: string) : int = failwith "documentation only"
+
+    /// <summary>Reads a decimal number.</summary>
+    [<AllowOverloadOnReturnType>]
+    static member Parse(text: string) : float = failwith "documentation only"
+
 /// <summary>Values whose value is part of what they mean.</summary>
 module Constants =
 

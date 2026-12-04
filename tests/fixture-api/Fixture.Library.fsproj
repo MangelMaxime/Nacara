@@ -12,4 +12,7 @@
         <Compile Include="Shapes.fs" />
         <Compile Include="Root.fs" />
     </ItemGroup>
+    <ItemGroup>
+        <PackageVersion Update="FSharp.Core" Version="$(FSharpCoreWithFcs)" />
+    </ItemGroup>
 </Project>

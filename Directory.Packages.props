@@ -6,7 +6,7 @@
         <!-- FSharp.Compiler.Service pins FSharp.Core to an exact version. Only the projects that
              take FCS use this; everything else ships against the version below, so a site that
              does not reference the API plugin needs no FSharp.Core line of its own. -->
-        <FSharpCoreWithFcs>10.1.400</FSharpCoreWithFcs>
+        <FSharpCoreWithFcs>11.0.101</FSharpCoreWithFcs>
     </PropertyGroup>
     <ItemGroup>
         <!-- What the .NET 10.0.300 SDK ships. -->
@@ -22,7 +22,7 @@
         <PackageVersion Include="Feliz.ViewEngine" Version="1.0.3" />
         <PackageVersion Include="Thoth.Json.Core" Version="0.9.1" />
         <PackageVersion Include="Thoth.Json.System.Text.Json" Version="0.4.0" />
-        <PackageVersion Include="FSharp.Compiler.Service" Version="43.12.400" />
+        <PackageVersion Include="FSharp.Compiler.Service" Version="43.13.101" />
         <PackageVersion Include="TextMateSharp" Version="2.0.4" />
         <PackageVersion Include="TextMateSharp.Grammars" Version="2.0.4" />
         <PackageVersion Include="FsToolkit.ErrorHandling" Version="5.2.0" />

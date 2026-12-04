@@ -55,9 +55,9 @@
       },
       "Thoth.Json.Core": {
         "type": "Direct",
-        "requested": "[0.9.0, )",
-        "resolved": "0.9.0",
-        "contentHash": "Z5YCva8cyeOVYvzUBFIqU/VQ76Comqpqx7eCaUj8srHUw9gwrBcypMk0z/JIVtGhCdzY0ij4IqvZP1RFq+dhUA==",
+        "requested": "[0.9.1, )",
+        "resolved": "0.9.1",
+        "contentHash": "SutN30fiRfeKyGv9TEaze9L5/4ikkiqz37tlM8DyS3qhyB/7UgXeKV6D1boMKNh4phSvL031mQipSU+C27Vx0A==",
         "dependencies": {
           "FSharp.Core": "10.1.203"
         }
