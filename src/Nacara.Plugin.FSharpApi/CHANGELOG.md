@@ -1,5 +1,5 @@
 ---
-last_commit_released: 6602c4d64e2751e5457356f852a3fe963e7ec169
+last_commit_released: 262bb3800e1aeec244a5cc2253477dd96c208c2b
 ---
 
 # Changelog
@@ -11,6 +11,19 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 This changelog is generated using [EasyBuild.ShipIt](https://github.com/easybuild-org/EasyBuild.ShipIt).
 
 ⚠ Only edit the front matter metadata at the top of this file. All other changes will be overwritten when a new release is created.
+
+## 1.0.0-beta.7 - 2026-12-04
+
+### 🏗️ Breaking changes
+
+* *(fsharp-api)* Read assemblies with the F# 11 compiler ([b4f7eab](https://github.com/MangelMaxime/Nacara/commit/b4f7eab27ebca5185b7876c7c4566a245260e3a9))
+
+### 🐞 Bug Fixes
+
+* *(fsharp-api)* Find the type an F# extension member extends ([993e6a0](https://github.com/MangelMaxime/Nacara/commit/993e6a06115aec66d9ddc3880a61d667031d4569))
+* *(fsharp-api)* Show no summary for overloads that share a doc id ([716e530](https://github.com/MangelMaxime/Nacara/commit/716e53044bd2956d4981a414f077a4a3728c9c36))
+
+<strong><small>[View changes on Github](https://github.com/MangelMaxime/Nacara/compare/6602c4d64e2751e5457356f852a3fe963e7ec169..262bb3800e1aeec244a5cc2253477dd96c208c2b)</small></strong>
 
 ## 1.0.0-beta.6 - 2026-11-20
 
