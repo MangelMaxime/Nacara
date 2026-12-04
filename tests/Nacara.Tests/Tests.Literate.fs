@@ -32,6 +32,8 @@ let private blocks = Literate.parse source
 let all =
     testList (
         "Literate",
+        // A test that runs dotnet fsi --typecheck-only took 24 s on a windows-latest runner.
+        Scriptorium.Quill.Configurers.timeout 120_000,
         [
             test (
                 "an example that does not compile fails the build",
