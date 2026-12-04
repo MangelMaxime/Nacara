@@ -818,6 +818,61 @@ let all =
             )
 
             test (
+                "a record built with a spread lists the fields it took",
+                fun _ ->
+                    let spatial = declaration "Spatial"
+
+                    assertThat
+                        (spatial.Members |> List.map _.Name)
+                        (tag "the fields of Flat come first, then its own"
+                         >> isEqualTo
+                             [
+                                 "X"
+                                 "Y"
+                                 "Z"
+                             ])
+
+                    for field in
+                        [
+                            "X: float"
+                            "Y: float"
+                            "Z: float"
+                        ] do
+                        assertThat
+                            (spatial.Signature.Contains field)
+                            (tag $"the declaration writes %s{field}" >> isTrue)
+
+                    assertThat
+                        (spatial.Signature.Contains "...")
+                        (tag "and not the spread it was written with" >> isFalse)
+            )
+
+            test (
+                "overloads that differ only by what they return are both listed",
+                fun _ ->
+                    let reading = declaration "Reading"
+
+                    let parses = reading.Members |> List.filter (fun item -> item.Name = "Parse")
+
+                    assertThat
+                        (parses |> List.choose _.ReturnType |> List.sort)
+                        (tag "one returns float, the other int"
+                         >> isEqualTo
+                             [
+                                 "float"
+                                 "int"
+                             ])
+
+                    let page =
+                        Render.entity (fun slug -> $"/api/{slug}/") (fun _ -> None) false reading
+
+                    assertThat
+                        (page.Contains "id=\"parse\"" && page.Contains "id=\"parse-1\"")
+                        (tag "each on an anchor of its own" >> isTrue)
+
+            )
+
+            test (
                 "an extension on a type we publish is shown on that type",
                 fun _ ->
                     let person =

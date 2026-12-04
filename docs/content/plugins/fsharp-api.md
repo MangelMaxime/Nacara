@@ -18,7 +18,7 @@ a newer one than the SDK carries. Name it in your project, or the build reports 
 against the older one:
 
 ```xml title="docs.fsproj"
-<PackageReference Update="FSharp.Core" Version="10.1.400" />
+<PackageReference Update="FSharp.Core" Version="11.0.101" />
 ```
 
 No other Nacara package asks for this.
