@@ -85,13 +85,8 @@
             overflow: auto;
         }
 
-        .nacara-live__editor,
-        .nacara-live__editor .cm-editor {
+        .nacara-live__editor {
             height: 100%;
-        }
-
-        .nacara-live__editor .cm-scroller {
-            max-height: none;
         }
 
         .nacara-live__panels {
@@ -134,31 +129,6 @@
         /* The navbar is sticky, and the actions bar sits under the editor. */
         scroll-margin-top: calc(var(--nacara-navbar-height) + var(--nacara-space-8));
         scroll-margin-bottom: calc(var(--nacara-control-height) + var(--nacara-space-4));
-
-        .cm-editor {
-            font-family: var(--nacara-font-mono);
-            font-size: 0.85rem;
-
-            &.cm-focused {
-                outline: none;
-            }
-        }
-
-        .cm-scroller {
-            font-family: inherit;
-            max-height: var(--nacara-code-max-height, var(--nacara-live-editor-height, 28rem));
-        }
-
-        .cm-gutters {
-            border-right: 1px solid var(--nacara-border);
-            background: transparent;
-            color: var(--nacara-text-muted);
-        }
-
-        .cm-activeLine,
-        .cm-activeLineGutter {
-            background: color-mix(in srgb, var(--nacara-primary) 7%, transparent);
-        }
     }
 
     /*
@@ -295,144 +265,186 @@
         border: 0;
         background: #ffffff;
     }
+}
 
-    /*
+/* CodeMirror injects its styles outside any layer, so a layered rule never wins over them. */
+.nacara-live__editor {
+    .cm-editor {
+        font-family: var(--nacara-font-mono);
+        font-size: 0.85rem;
+
+        &.cm-focused {
+            outline: none;
+        }
+    }
+
+    .cm-content {
+        caret-color: var(--nacara-text);
+    }
+
+    .cm-scroller {
+        font-family: inherit;
+        max-height: var(--nacara-code-max-height, var(--nacara-live-editor-height, 28rem));
+    }
+
+    .cm-gutters {
+        border-right: 1px solid var(--nacara-border);
+        background: transparent;
+        color: var(--nacara-text-muted);
+    }
+
+    .cm-activeLine,
+    .cm-activeLineGutter {
+        background: color-mix(in srgb, var(--nacara-primary) 7%, transparent);
+    }
+}
+
+.nacara-code[data-live][data-expanded] .nacara-live__editor {
+    .cm-editor {
+        height: 100%;
+    }
+
+    .cm-scroller {
+        max-height: none;
+    }
+}
+
+/*
     Tooltips
 */
 
-    .cm-tooltip {
-        &.cm-tooltip-hover {
-            max-width: 52rem;
-            border: 1px solid var(--nacara-border) !important;
-            border-radius: var(--nacara-radius-sm);
-            background: var(--nacara-bg-raised) !important;
-            color: var(--nacara-text) !important;
-            box-shadow: var(--nacara-shadow);
-            user-select: text;
-            cursor: auto;
-        }
-
-        .nacara-live__tt {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .nacara-live__tt-signature {
-            margin: 0;
-            padding: var(--nacara-space-2) var(--nacara-space-3);
-            font-family: var(--nacara-font-mono);
-            font-size: 0.78rem;
-            line-height: 1.55;
-            white-space: pre-wrap;
-        }
-
-        .nacara-live__tt-label {
-            padding: var(--nacara-space-2) var(--nacara-space-3) 0;
-            border-top: 1px solid var(--nacara-border);
-            font-size: 0.65rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.07em;
-            color: var(--nacara-text-muted);
-        }
-
-        .nacara-live__tt-doc {
-            padding: var(--nacara-space-1) var(--nacara-space-3) var(--nacara-space-2);
-            white-space: pre-wrap;
-            font-size: 0.85rem;
-        }
-
-        .nacara-live__tt-meta {
-            padding: var(--nacara-space-2) var(--nacara-space-3);
-            border-top: 1px solid var(--nacara-border);
-            white-space: pre-wrap;
-            font-size: 0.75rem;
-            font-style: italic;
-            color: var(--nacara-text-muted);
-        }
+.cm-tooltip {
+    &.cm-tooltip-hover {
+        max-width: 52rem;
+        border: 1px solid var(--nacara-border) !important;
+        border-radius: var(--nacara-radius-sm);
+        background: var(--nacara-bg-raised) !important;
+        color: var(--nacara-text) !important;
+        box-shadow: var(--nacara-shadow);
+        user-select: text;
+        cursor: auto;
     }
 
-    /*
+    .nacara-live__tt {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .nacara-live__tt-signature {
+        margin: 0;
+        padding: var(--nacara-space-2) var(--nacara-space-3);
+        font-family: var(--nacara-font-mono);
+        font-size: 0.78rem;
+        line-height: 1.55;
+        white-space: pre-wrap;
+    }
+
+    .nacara-live__tt-label {
+        padding: var(--nacara-space-2) var(--nacara-space-3) 0;
+        border-top: 1px solid var(--nacara-border);
+        font-size: 0.65rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: var(--nacara-text-muted);
+    }
+
+    .nacara-live__tt-doc {
+        padding: var(--nacara-space-1) var(--nacara-space-3) var(--nacara-space-2);
+        white-space: pre-wrap;
+        font-size: 0.85rem;
+    }
+
+    .nacara-live__tt-meta {
+        padding: var(--nacara-space-2) var(--nacara-space-3);
+        border-top: 1px solid var(--nacara-border);
+        white-space: pre-wrap;
+        font-size: 0.75rem;
+        font-style: italic;
+        color: var(--nacara-text-muted);
+    }
+}
+
+/*
     Completion
 */
 
-    .cm-tooltip.cm-tooltip-autocomplete {
-        border: 1px solid var(--nacara-border);
-        border-radius: var(--nacara-radius-sm);
-        background: var(--nacara-bg-raised);
-        box-shadow: var(--nacara-shadow);
-        overflow: hidden;
+.cm-tooltip.cm-tooltip-autocomplete {
+    border: 1px solid var(--nacara-border);
+    border-radius: var(--nacara-radius-sm);
+    background: var(--nacara-bg-raised);
+    box-shadow: var(--nacara-shadow);
+    overflow: hidden;
 
-        > ul > li {
-            display: flex;
-            align-items: center;
-            gap: var(--nacara-space-2);
-            padding: 0.15rem var(--nacara-space-2);
-            font-family: var(--nacara-font-mono);
-            font-size: 0.8rem;
-            color: var(--nacara-text);
+    > ul > li {
+        display: flex;
+        align-items: center;
+        gap: var(--nacara-space-2);
+        padding: 0.15rem var(--nacara-space-2);
+        font-family: var(--nacara-font-mono);
+        font-size: 0.8rem;
+        color: var(--nacara-text);
 
-            &[aria-selected] {
-                background: var(--nacara-primary);
-                color: var(--nacara-primary-contrast);
+        &[aria-selected] {
+            background: var(--nacara-primary);
+            color: var(--nacara-primary-contrast);
 
-                .cm-completionIcon,
-                .cm-completionMatchedText {
-                    color: inherit;
-                }
+            .cm-completionIcon,
+            .cm-completionMatchedText {
+                color: inherit;
             }
         }
-
-        .cm-completionIcon {
-            width: 1.1em;
-            padding: 0;
-            opacity: 1;
-            font-size: 100%;
-            text-align: center;
-            flex: none;
-        }
-
-        .cm-completionMatchedText {
-            text-decoration: none;
-            font-weight: 700;
-            color: var(--nacara-primary);
-        }
     }
 
-    .cm-completionIcon-function,
-    .cm-completionIcon-method {
-        color: var(--tok-function);
+    .cm-completionIcon {
+        width: 1.1em;
+        padding: 0;
+        opacity: 1;
+        font-size: 100%;
+        text-align: center;
+        flex: none;
     }
 
-    .cm-completionIcon-class,
-    .cm-completionIcon-interface,
-    .cm-completionIcon-enum,
-    .cm-completionIcon-type {
-        color: var(--tok-type);
+    .cm-completionMatchedText {
+        text-decoration: none;
+        font-weight: 700;
+        color: var(--nacara-primary);
     }
+}
 
-    .cm-completionIcon-namespace {
-        color: var(--tok-namespace);
+.cm-completionIcon-function,
+.cm-completionIcon-method {
+    color: var(--tok-function);
+}
+
+.cm-completionIcon-class,
+.cm-completionIcon-interface,
+.cm-completionIcon-enum,
+.cm-completionIcon-type {
+    color: var(--tok-type);
+}
+
+.cm-completionIcon-namespace {
+    color: var(--tok-namespace);
+}
+
+/* The editor draws a property, and a namespace, as an empty square. */
+.cm-completionIcon-property {
+    color: var(--tok-property);
+
+    &::after {
+        content: "◆";
     }
+}
 
-    /* The editor draws a property, and a namespace, as an empty square. */
-    .cm-completionIcon-property {
-        color: var(--tok-property);
+.cm-completionIcon-variable {
+    color: var(--tok-variable);
+}
 
-        &::after {
-            content: "◆";
-        }
-    }
+.cm-completionIcon-constant {
+    color: var(--tok-constant);
+}
 
-    .cm-completionIcon-variable {
-        color: var(--tok-variable);
-    }
-
-    .cm-completionIcon-constant {
-        color: var(--tok-constant);
-    }
-
-    .cm-completionIcon-keyword {
-        color: var(--tok-keyword);
-    }
+.cm-completionIcon-keyword {
+    color: var(--tok-keyword);
 }
