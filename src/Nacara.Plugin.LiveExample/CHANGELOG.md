@@ -1,5 +1,5 @@
 ---
-last_commit_released: 6602c4d64e2751e5457356f852a3fe963e7ec169
+last_commit_released: 782f3e0da66cac72c739a2f19c6dcf54a3856423
 depends_on:
   - ../Nacara.Plugin.Highlight.TreeSitter/
 ---
@@ -13,6 +13,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 This changelog is generated using [EasyBuild.ShipIt](https://github.com/easybuild-org/EasyBuild.ShipIt).
 
 ⚠ Only edit the front matter metadata at the top of this file. All other changes will be overwritten when a new release is created.
+
+## 1.0.0-beta.12 - 2026-12-07
+
+### 🐞 Bug Fixes
+
+* *(live-example)* Restore the editor colours in dark mode ([782f3e0](https://github.com/MangelMaxime/Nacara/commit/782f3e0da66cac72c739a2f19c6dcf54a3856423))
+
+<strong><small>[View changes on Github](https://github.com/MangelMaxime/Nacara/compare/6602c4d64e2751e5457356f852a3fe963e7ec169..782f3e0da66cac72c739a2f19c6dcf54a3856423)</small></strong>
 
 ## 1.0.0-beta.11 - 2026-11-20
 
