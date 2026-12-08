@@ -1536,6 +1536,48 @@ let all =
             )
 
             test (
+                "braces that hold no attributes stay in the text",
+                fun _ ->
+                    let root = Fixture.copyToTemporaryDirectory ()
+
+                    File.WriteAllText(
+                        Path.Combine(AbsolutePath.value root, "docs/braces.md"),
+                        String.concat
+                            "\n\n"
+                            [
+                                "---\ntitle: Braces\n---"
+                                "## spaced { }"
+                                "## tight {}"
+                                "## escaped \\{ x }"
+                                "## `code { x = 1 }`"
+                                "## ``double ` { x }`` {#double}"
+                                "## both { } {#named}"
+                                "## styled {.lead}"
+                                "A paragraph { }"
+                                "Another one {.note}"
+                            ]
+                    )
+
+                    Build.run root Fixture.site |> ignore
+                    let html = outputText root "braces/index.html"
+
+                    for name, (expected: string) in
+                        [
+                            "empty braces", ">spaced { }<"
+                            "braces with nothing between them", ">tight {}<"
+                            "an escaped brace", ">escaped { x }<"
+                            "braces in a code span", "<code>code { x = 1 }</code>"
+                            "an id after a code span",
+                            "<h2 id=\"double\"><code>double ` { x }</code>"
+                            "an id after empty braces", "<h2 id=\"named\">both { }<"
+                            "a class on a heading", "class=\"lead\">styled<"
+                            "empty braces in a paragraph", "<p>A paragraph { }</p>"
+                            "a class on a paragraph", "<p class=\"note\">Another one"
+                        ] do
+                        assertThat (html.Contains expected) (tag name >> isTrue)
+            )
+
+            test (
                 "headings keep the letters they are written with",
                 fun _ ->
                     let root = Fixture.copyToTemporaryDirectory ()

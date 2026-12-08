@@ -76,6 +76,13 @@ Any element takes attributes in braces, so you can name something yourself:
 A paragraph that needs a class. {.lead}
 ```
 
+Empty braces and braces in a code span are text. To write other braces as text, escape the opening
+one:
+
+```markdown
+## args \{ x }
+```
+
 On a code span, an attribute naming a language colours it - see
 [inline code](../../guide/code-blocks.md#inline-code).
 

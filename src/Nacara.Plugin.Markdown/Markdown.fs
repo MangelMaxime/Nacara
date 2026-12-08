@@ -89,7 +89,7 @@ module Markdown =
                 .UseDefinitionLists()
                 .UseMediaLinks()
                 // Last, as Markdig asks: adding it changes the parsers already in the builder.
-                .UseGenericAttributes())
+                .Use(NacaraAttributesExtension()))
 
         for extension in extensions do
             if not (builder.Extensions.Contains extension) then

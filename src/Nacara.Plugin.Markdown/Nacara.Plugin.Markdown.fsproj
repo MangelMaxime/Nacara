@@ -5,6 +5,7 @@
     </PropertyGroup>
     <ItemGroup>
         <Compile Include="ImageSize.fs" />
+        <Compile Include="Attributes.fs" />
         <Compile Include="Directives.fs" />
         <Compile Include="Renderers.fs" />
         <Compile Include="Markdown.fs" />
