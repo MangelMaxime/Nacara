@@ -1,5 +1,5 @@
 ---
-last_commit_released: 6602c4d64e2751e5457356f852a3fe963e7ec169
+last_commit_released: c6ed8a2089a92a62c76132f7426777c2ba142eb4
 ---
 
 # Changelog
@@ -11,6 +11,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 This changelog is generated using [EasyBuild.ShipIt](https://github.com/easybuild-org/EasyBuild.ShipIt).
 
 ⚠ Only edit the front matter metadata at the top of this file. All other changes will be overwritten when a new release is created.
+
+## 1.0.0-beta.4 - 2026-12-08
+
+### 🐞 Bug Fixes
+
+* *(markdown)* Keep braces that hold no attributes ([c6ed8a2](https://github.com/MangelMaxime/Nacara/commit/c6ed8a2089a92a62c76132f7426777c2ba142eb4))
+
+<strong><small>[View changes on Github](https://github.com/MangelMaxime/Nacara/compare/6602c4d64e2751e5457356f852a3fe963e7ec169..c6ed8a2089a92a62c76132f7426777c2ba142eb4)</small></strong>
 
 ## 1.0.0-beta.3 - 2026-11-20
 
