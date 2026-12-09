@@ -1,5 +1,5 @@
 ---
-last_commit_released: 262bb3800e1aeec244a5cc2253477dd96c208c2b
+last_commit_released: 6efadbf1cf18bfcc3d5a8805bf6f4c07c7d3c9f1
 ---
 
 # Changelog
@@ -11,6 +11,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 This changelog is generated using [EasyBuild.ShipIt](https://github.com/easybuild-org/EasyBuild.ShipIt).
 
 ⚠ Only edit the front matter metadata at the top of this file. All other changes will be overwritten when a new release is created.
+
+## 1.0.0-beta.8 - 2026-12-09
+
+### 🚀 Features
+
+* *(search)* Choose between docs, API reference or both (#288) ([6efadbf](https://github.com/MangelMaxime/Nacara/commit/6efadbf1cf18bfcc3d5a8805bf6f4c07c7d3c9f1))
+
+<strong><small>[View changes on Github](https://github.com/MangelMaxime/Nacara/compare/262bb3800e1aeec244a5cc2253477dd96c208c2b..6efadbf1cf18bfcc3d5a8805bf6f4c07c7d3c9f1)</small></strong>
 
 ## 1.0.0-beta.7 - 2026-12-04
 
