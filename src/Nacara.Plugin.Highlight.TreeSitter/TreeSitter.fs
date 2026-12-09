@@ -261,6 +261,9 @@ module TreeSitter =
                 "fsharp"
                 "fs"
                 "fsx"
+            ]
+            [
+                "fsharp_signature"
                 "fsi"
             ]
             [

@@ -29,7 +29,7 @@ there.
 
 | | |
 |---|---|
-| F# | `fsharp` `fs` `fsx` `fsi` |
+| F# | `fsharp` `fs` `fsx`, `fsharp_signature` `fsi` |
 | C# | `c_sharp` `csharp` `cs` |
 | Web | `javascript` `js` `jsx`, `typescript` `ts`, `html`, `css` |
 | Configuration file | `json`, `yaml` `yml`, `toml`, `xml` |
@@ -41,11 +41,15 @@ there.
 A language answers to more than one name, so every one of these reaches the F# grammar:
 
 ````markdown
-```fsharp    ```fs    ```fsx    ```fsi
+```fsharp    ```fs    ```fsx
 ````
 
-The same goes for `js`/`javascript`, `yml`/`yaml`, `sh`/`bash` and the rest. Add a name of your own
-on the grammar:
+The same goes for `js`/`javascript`, `yml`/`yaml`, `sh`/`bash` and the rest.
+
+`fsi` and `fsharp_signature` reach the F# signature grammar. Use them for the content of a `.fsi`
+file.
+
+Add a name of your own on the grammar:
 
 ```fsharp
 TreeSitter.bundled "fsharp" |> TreeSitter.aliases [ "dotnet" ]     // ```dotnet works too

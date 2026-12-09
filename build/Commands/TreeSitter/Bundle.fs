@@ -24,6 +24,7 @@ type Bundled =
         Repository: string
         Reference: string
         Subdirectory: string option
+        Queries: string option
     }
 
 let private from language repository reference =
@@ -32,11 +33,17 @@ let private from language repository reference =
         Repository = repository
         Reference = reference
         Subdirectory = None
+        Queries = None
     }
 
 let private inDirectory subdirectory bundled =
     { bundled with
         Subdirectory = Some subdirectory
+    }
+
+let private withQueries path bundled =
+    { bundled with
+        Queries = Some path
     }
 
 /// <summary>
@@ -47,7 +54,14 @@ let private grammars =
         from
             "fsharp"
             "https://github.com/MangelMaxime/tree-sitter-fsharp"
-            "b044f2106c7a549e53ea410ebfba036d6447a118"
+            "0b3d985a0e7270396b59941c44d9ff044ff98d5e"
+        from
+            "fsharp_signature"
+            "https://github.com/MangelMaxime/tree-sitter-fsharp"
+            "0b3d985a0e7270396b59941c44d9ff044ff98d5e"
+        |> inDirectory "signature"
+        // Relative to the subdirectory, and the default lookup would find the implementation grammar's queries.
+        |> withQueries "../queries/signature/highlights.scm"
         from
             "c_sharp"
             "https://github.com/tree-sitter/tree-sitter-c-sharp"
@@ -171,7 +185,7 @@ type BundleCommand() =
                             Repository = bundled.Repository
                             Reference = bundled.Reference
                             Subdirectory = bundled.Subdirectory
-                            Queries = None
+                            Queries = bundled.Queries
                         }
                         true
                         Toolchain.CliSource

@@ -223,6 +223,37 @@ let all =
             )
 
             test (
+                "a signature file is read by its own grammar",
+                fun _ ->
+                    let highlighter = highlighter ()
+
+                    let code =
+                        "module Pages =\n    val section: page: Page -> string\n\ntype Registry =\n    new: unit -> Registry\n    member Count: int"
+
+                    match highlighter.Highlight(Some "fsi", code) with
+                    | None -> assertThat "" (tag "the grammar answered" >> isNotEqualTo "")
+                    | Some lines ->
+                        let classOf word =
+                            lines
+                            |> List.collect id
+                            |> List.tryFind (fun token -> token.Text = word)
+                            |> Option.bind _.ClassName
+
+                        assertThat
+                            (classOf "val")
+                            (tag "a module-level val is a keyword" >> isEqualTo (Some "tok-keyword"))
+
+                        assertThat
+                            (classOf "Page")
+                            (tag "its type is a type" >> isEqualTo (Some "tok-type"))
+
+                        assertThat
+                            (classOf "member")
+                            (tag "a member without a body still parses"
+                             >> isEqualTo (Some "tok-keyword"))
+            )
+
+            test (
                 "the package ships the languages a site is written in",
                 fun _ ->
                     let shipped = TreeSitter.bundledLanguages.Value
@@ -379,13 +410,23 @@ let all =
                             "fsharp"
                             "fs"
                             "fsx"
-                            "fsi"
                         ]
 
                     for name in names do
                         assertThat
                             ((TreeSitter.namesOf fsharp).Contains name)
                             (tag $"a fence saying '%s{name}' finds it" >> isEqualTo true)
+
+                    let signature =
+                        TreeSitter.grammar "fsharp_signature" "grammar.wasm" "highlights.scm"
+
+                    assertThat
+                        ((TreeSitter.namesOf signature).Contains "fsi")
+                        (tag "a fence saying 'fsi' finds the signature grammar" >> isEqualTo true)
+
+                    assertThat
+                        ((TreeSitter.namesOf fsharp).Contains "fsi")
+                        (tag "and not the implementation one" >> isEqualTo false)
 
                     assertThat
                         ((TreeSitter.namesOf (TreeSitter.grammar "js" "g" "q")).Contains
