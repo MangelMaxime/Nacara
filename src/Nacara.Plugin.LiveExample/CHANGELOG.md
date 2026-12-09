@@ -1,5 +1,5 @@
 ---
-last_commit_released: 782f3e0da66cac72c739a2f19c6dcf54a3856423
+last_commit_released: 227c0ba09eabde87d69ce68b279bda47977f7bb3
 depends_on:
   - ../Nacara.Plugin.Highlight.TreeSitter/
 ---
@@ -13,6 +13,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 This changelog is generated using [EasyBuild.ShipIt](https://github.com/easybuild-org/EasyBuild.ShipIt).
 
 ⚠ Only edit the front matter metadata at the top of this file. All other changes will be overwritten when a new release is created.
+
+## 1.0.0-beta.13 - 2026-12-09
+
+### 🔗 Dependencies
+
+* `src/Nacara.Plugin.Highlight.TreeSitter` updated to 1.0.0-beta.5
+
+<strong><small>[View changes on Github](https://github.com/MangelMaxime/Nacara/compare/782f3e0da66cac72c739a2f19c6dcf54a3856423..227c0ba09eabde87d69ce68b279bda47977f7bb3)</small></strong>
 
 ## 1.0.0-beta.12 - 2026-12-07
 
