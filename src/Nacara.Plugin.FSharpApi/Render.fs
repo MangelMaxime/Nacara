@@ -341,6 +341,11 @@ module Render =
         builder.AppendLine "---" |> ignore
         builder.AppendLine "" |> ignore
 
+        builder.AppendLine "<div hidden data-pagefind-filter=\"category:API reference\"></div>"
+        |> ignore
+
+        builder.AppendLine "" |> ignore
+
     let private code (language: string) (text: string) (builder: StringBuilder) =
         builder.AppendLine $"```%s{language}" |> ignore
         builder.AppendLine text |> ignore

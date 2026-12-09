@@ -87,6 +87,52 @@
         --pf-input-height: var(--nacara-control-height);
     }
 
+    .nacara-search__scopes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--nacara-space-1);
+        padding: var(--nacara-space-2) max(16px, env(safe-area-inset-right)) var(--nacara-space-2)
+            max(16px, env(safe-area-inset-left));
+        border-bottom: 1px solid var(--pf-border);
+    }
+    .nacara-search__scopes[hidden] {
+        display: none;
+    }
+    .nacara-search__scopes button {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--nacara-space-2);
+        padding: 0.2rem 0.6rem;
+        border: 1px solid transparent;
+        border-radius: var(--nacara-radius-sm);
+        background: none;
+        color: var(--pf-text-secondary);
+        font: inherit;
+        font-size: 0.875rem;
+        cursor: pointer;
+    }
+    .nacara-search__scopes button:hover {
+        background: var(--pf-hover);
+        color: var(--pf-text);
+    }
+    .nacara-search__scopes button:focus-visible {
+        outline: 2px solid var(--pf-outline-focus);
+        outline-offset: 1px;
+    }
+    .nacara-search__scopes button[aria-pressed="true"] {
+        border-color: var(--pf-border);
+        background: var(--pf-hover);
+        color: var(--pf-text);
+    }
+    .nacara-search__count {
+        color: var(--pf-text-muted);
+        font-size: 0.75rem;
+        font-variant-numeric: tabular-nums;
+    }
+    .nacara-search__count:empty {
+        display: none;
+    }
+
     /* Pagefind's own elements start from `all: initial`, which drops the inherited colour scheme. */
     :root pagefind-modal,
     :root pagefind-modal * {

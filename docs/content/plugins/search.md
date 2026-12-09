@@ -47,6 +47,23 @@ The button shows the chord for the reader's keyboard, decided in their browser.
 
 Nothing is downloaded until someone searches: not the index, not the modal's own code.
 
+## Docs and API reference
+
+When the site has an [API reference](./fsharp-api.md), the reader can search **Docs**,
+**API reference** or **All**. On an API reference page, search starts on **API reference**.
+Everywhere else, it starts on **Docs**.
+
+To add a page to a category, set a Pagefind filter named `category` on its `<main>` in the front
+matter:
+
+```yaml
+main:
+  data-pagefind-filter: "category:Blog"
+```
+
+Each category is added as a choice. A page without a category is listed under **Docs**. If no page
+has a category, the choices are not shown.
+
 ## How it looks
 
 The modal is Pagefind's own, drawn with the theme's tokens: the same surfaces, text, borders, focus

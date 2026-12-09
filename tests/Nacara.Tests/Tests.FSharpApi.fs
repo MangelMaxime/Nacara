@@ -84,6 +84,11 @@ let all =
                         (tag "front matter the site's own decoder can read" >> isTrue)
 
                     assertThat
+                        (page.Contains
+                            "<div hidden data-pagefind-filter=\"category:API reference\"></div>")
+                        (tag "search files it under the API reference" >> isTrue)
+
+                    assertThat
                         (page.Contains "<pre class=\"nacara-api__signature"
                          && page.Contains "<code><span class=\"tok-keyword\">module</span>")
                         (tag "the declaration first" >> isTrue)
