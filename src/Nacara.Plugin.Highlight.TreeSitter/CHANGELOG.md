@@ -1,5 +1,5 @@
 ---
-last_commit_released: 674a7ba831f47634ebe9011e49ad75f1e941834c
+last_commit_released: 227c0ba09eabde87d69ce68b279bda47977f7bb3
 ---
 
 # Changelog
@@ -11,6 +11,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 This changelog is generated using [EasyBuild.ShipIt](https://github.com/easybuild-org/EasyBuild.ShipIt).
 
 ⚠ Only edit the front matter metadata at the top of this file. All other changes will be overwritten when a new release is created.
+
+## 1.0.0-beta.5 - 2026-12-09
+
+### 🚀 Features
+
+* *(treesitter)* Highlight fsi fences with the F# signature grammar ([227c0ba](https://github.com/MangelMaxime/Nacara/commit/227c0ba09eabde87d69ce68b279bda47977f7bb3))
+
+<strong><small>[View changes on Github](https://github.com/MangelMaxime/Nacara/compare/674a7ba831f47634ebe9011e49ad75f1e941834c..227c0ba09eabde87d69ce68b279bda47977f7bb3)</small></strong>
 
 ## 1.0.0-beta.4 - 2026-12-03
 
