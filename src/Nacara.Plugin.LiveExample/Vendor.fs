@@ -63,9 +63,9 @@ type FableCli =
 module Vendor =
 
     /// Pinned, so a site built today builds the same tomorrow.
-    let StandaloneVersion = "3.1.0"
+    let StandaloneVersion = "4.0.0-beta.9"
 
-    let MetadataVersion = "2.1.0"
+    let MetadataVersion = "2.2.1"
 
     /// <summary>The pair this plugin was built and tried against.</summary>
     let Default = Pinned(StandaloneVersion, MetadataVersion)
@@ -85,10 +85,9 @@ module Vendor =
         {
             /// The compiler. Changes with fable-standalone and nothing else.
             Compiler: string
-            /// What the checker reads. Holds the precompiled assembly too, because that is where
-            /// the worker looks for it, so a new library changes this as well.
+            /// What the checker reads. Changes with fable-metadata and nothing else.
             Refs: string
-            /// The precompiled library's own JavaScript.
+            /// The precompiled library: its JavaScript, its assembly and the assemblies it references.
             Precompiled: string
         }
 
@@ -99,10 +98,7 @@ module Vendor =
     let layout (standalone: string) (metadata: string) (tag: string option) =
         {
             Compiler = $"compiler/%s{standalone}"
-            Refs =
-                match tag with
-                | Some tag -> $"refs/%s{metadata}-%s{tag}"
-                | None -> $"refs/%s{metadata}"
+            Refs = $"refs/%s{metadata}"
             Precompiled =
                 match tag with
                 | Some tag -> $"precompiled/%s{tag}"
@@ -282,13 +278,39 @@ module Vendor =
             else
                 runPrecompile cli (Path.GetFullPath project) properties cache
 
+    /// <summary>A source file of a precompiled library.</summary>
+    type PrecompiledFile =
+        {
+            /// The path Fable matches the file on. Fable does not read from it.
+            Source: string
+            /// The module the file declares.
+            RootModule: string
+            /// Where its code went. A file with only types or inline members has none.
+            OutPath: string option
+        }
+
+    /// <summary>An assembly a precompiled library references beyond the ones fable-metadata ships.</summary>
+    type PrecompiledReference =
+        {
+            /// The assembly name, without <c>.dll</c>.
+            Name: string
+            /// Where the precompile copied it.
+            Assembly: string
+        }
+
     /// <summary>What the build knows about a precompiled library, for the browser to be told.</summary>
+    /// <remarks>Every path is relative to the precompile's output, which is how
+    /// <c>precompiled_info.json</c> records them.</remarks>
     type Precompiled =
         {
             /// The Fable that wrote it. The worker refuses one written by a different Fable.
             CompilerVersion: string
-            /// For each source file: what Fable matches it on, its module, and where its code went.
-            Files: (string * string * string) list
+            /// The copy of fable-library its JavaScript imports.
+            FableLibDir: string
+            /// Its source files.
+            Files: PrecompiledFile list
+            /// The assemblies it references.
+            References: PrecompiledReference list
             /// The first member in each chunk below, which is how the compiler finds the chunk a
             /// name is in. Empty when the library has no inline members.
             InlineExprHeaders: string list
@@ -298,9 +320,6 @@ module Vendor =
         }
 
     /// <summary>Read what <c>fable precompile</c> recorded.</summary>
-    /// <remarks><c>OutPath</c> is where the compiled file was written on this machine; it is kept
-    /// relative to the output so the browser can be told where the site serves it. <c>Path</c> is
-    /// left exactly as it is: Fable matches a source file on it rather than reading from it.</remarks>
     /// <param name="modules">The <c>fable_modules</c> directory a precompile produced.</param>
     let precompiledInfo (modules: string) =
         let out = Path.GetDirectoryName modules
@@ -308,17 +327,40 @@ module Vendor =
         use document = JsonDocument.Parse text
         let root = document.RootElement
 
+        let relative (path: string) =
+            Path.GetRelativePath(out, Path.GetFullPath(Path.Combine(out, path))).Replace("\\", "/")
+
+        // An F# option, written as null or as ["Some", value].
+        let option (element: JsonElement) =
+            match element.ValueKind with
+            | JsonValueKind.Array when element.GetArrayLength() = 2 -> Some(element[1].GetString())
+            | _ -> None
+
         let files =
             root.GetProperty("Files").EnumerateObject()
             |> Seq.map (fun file ->
                 let value = file.Value
-                let outPath = value.GetProperty("OutPath").GetString()
 
-                file.Name,
-                value.GetProperty("RootModule").GetString(),
-                Path.GetRelativePath(out, outPath).Replace("\\", "/")
+                {
+                    Source = file.Name
+                    RootModule = value.GetProperty("RootModule").GetString()
+                    OutPath = option (value.GetProperty "OutPath") |> Option.map relative
+                }
             )
             |> List.ofSeq
+
+        let references =
+            match root.TryGetProperty "References" with
+            | true, value ->
+                value.EnumerateArray()
+                |> Seq.map (fun reference ->
+                    {
+                        Name = reference.GetProperty("Name").GetString()
+                        Assembly = relative (reference.GetProperty("Path").GetString())
+                    }
+                )
+                |> List.ofSeq
+            | _ -> []
 
         let headers =
             match root.TryGetProperty "InlineExprHeaders" with
@@ -336,12 +378,14 @@ module Vendor =
                     failwith
                         $"fable precompile recorded %i{List.length headers} chunks of inline members but wrote no %s{Path.GetFileName chunk}"
 
-                Path.GetRelativePath(out, chunk).Replace("\\", "/")
+                relative chunk
             )
 
         {
             CompilerVersion = root.GetProperty("CompilerVersion").GetString()
+            FableLibDir = relative (root.GetProperty("FableLibDir").GetString())
             Files = files
+            References = references
             InlineExprHeaders = headers
             InlineExprChunks = chunks
         }
@@ -385,53 +429,55 @@ module Vendor =
         |> Array.map (fun byte -> byte.ToString "x2")
         |> String.concat ""
 
+    /// <summary>Where a precompiled library's assembly is, relative to its output.</summary>
+    let PrecompiledAssembly = "fable_modules/Fable.Precompiled.dll"
+
     /// <summary>The precompiled library, as files to emit.</summary>
     /// <remarks>
-    /// The assembly goes in with the ones the checker already reads, because that is where the
-    /// worker looks for it. The JavaScript keeps the shape it was written in, so the relative
-    /// imports inside it resolve on their own - except for the copy of fable-library it came with,
-    /// which is dropped in favour of the compiler's: they are the same files, and the worker will
-    /// not load a library built by a different Fable, so they cannot drift apart.
+    /// Everything keeps the shape it was written in, so the relative imports inside it resolve on
+    /// their own - except for the copy of fable-library it came with, which is dropped in favour
+    /// of the compiler's: they are the same files, and the worker will not load a library built
+    /// by a different Fable, so they cannot drift apart.
     /// </remarks>
     /// <param name="layout">Where this build of the compiler and library are served from.</param>
     /// <param name="modules">The <c>fable_modules</c> directory a precompile produced.</param>
     let precompiledAssets (layout: Layout) (modules: string) =
         let out = Path.GetDirectoryName modules
+        let info = precompiledInfo modules
+        let libraryName = Path.GetFileName(info.FableLibDir.TrimEnd '/')
 
-        let library = Regex(@"(?:\.{1,2}/)+(?:fable_modules/)?fable-library-js[^/""]*/")
+        let library =
+            Regex($@"(?:\.{{1,2}}/)+(?:fable_modules/)?%s{Regex.Escape libraryName}/")
+
+        let target (relative: string) =
+            RelativePath.create $"%s{Directory}/%s{layout.Precompiled}/%s{relative}"
+
+        let assembly (relative: string) =
+            CopyFile(
+                AbsolutePath.create (Path.Combine(out, relative)),
+                target $"%s{relative}%s{AssemblySuffix}"
+            )
 
         [
-            CopyFile(
-                AbsolutePath.create (Path.Combine(modules, "Fable.Precompiled.dll")),
-                RelativePath.create
-                    $"%s{Directory}/%s{layout.Refs}/Fable.Precompiled.dll%s{AssemblySuffix}"
-            )
+            assembly PrecompiledAssembly
+
+            for reference in info.References do
+                assembly reference.Assembly
 
             for file in IO.Directory.EnumerateFiles(out, "*.js", IO.SearchOption.AllDirectories) do
                 let relative = Path.GetRelativePath(out, file).Replace("\\", "/")
 
-                if not (relative.Contains "fable-library-js") then
+                if not (relative.StartsWith(info.FableLibDir.TrimEnd '/' + "/")) then
                     let text = library.Replace(File.ReadAllText file, "fable-library-js/")
 
-                    if text.Contains "fable-library-js." then
+                    if text.Contains(libraryName + "/") then
                         failwith
                             $"%s{relative} still points at the precompile's own copy of fable-library"
 
-                    WriteText(
-                        text,
-                        RelativePath.create $"%s{Directory}/%s{layout.Precompiled}/%s{relative}"
-                    )
+                    WriteText(text, target relative)
 
-            let inlineExprs = Path.Combine(modules, "inline_exprs")
-
-            if IO.Directory.Exists inlineExprs then
-                for chunk in IO.Directory.EnumerateFiles(inlineExprs, "*.browser.json") do
-                    let relative = Path.GetRelativePath(out, chunk).Replace("\\", "/")
-
-                    CopyFile(
-                        AbsolutePath.create chunk,
-                        RelativePath.create $"%s{Directory}/%s{layout.Precompiled}/%s{relative}"
-                    )
+            for chunk in info.InlineExprChunks do
+                CopyFile(AbsolutePath.create (Path.Combine(out, chunk)), target chunk)
         ]
 
     /// <summary>What a tarball must hold for the download to count as good.</summary>
@@ -491,16 +537,28 @@ module Vendor =
     /// <summary>What npm calls latest, asked once however often a build wants to know.</summary>
     let private latestPair =
         lazy
-            (let standalone =
-                latestOf "@fable-org/fable-standalone" |> Option.defaultValue StandaloneVersion
+            (let major (version: string) =
+                match Int32.TryParse(version.Split('.')[0]) with
+                | true, value -> value
+                | _ -> 0
+
+             let standalone =
+                 latestOf "@fable-org/fable-standalone" |> Option.defaultValue StandaloneVersion
 
              let metadata =
                  latestOf "@fable-org/fable-metadata" |> Option.defaultValue MetadataVersion
 
-             Log.info
-                 $"Live examples: fable-standalone %s{standalone}, fable-metadata %s{metadata} (latest)"
+             // The browser script speaks one major version of the worker's protocol.
+             if major standalone < major StandaloneVersion then
+                 Log.info
+                     $"Live examples: fable-standalone %s{StandaloneVersion}, fable-metadata %s{MetadataVersion} (npm's latest, %s{standalone}, is older than this plugin supports)"
 
-             standalone, metadata)
+                 StandaloneVersion, MetadataVersion
+             else
+                 Log.info
+                     $"Live examples: fable-standalone %s{standalone}, fable-metadata %s{metadata} (latest)"
+
+                 standalone, metadata)
 
     /// <summary>The two versions to fetch, and how they were arrived at.</summary>
     /// <param name="release">What the site asked for.</param>
@@ -541,9 +599,9 @@ module Vendor =
     /// <summary>Whether the Fable that precompiled a library is the one that will read it.</summary>
     /// <remarks>
     /// A precompiled library is only readable by the Fable that wrote it. The worker enforces that
-    /// by answering <c>CreateChecker</c> with a bare <c>LoadFailed</c>, which reaches a reader as a
-    /// snippet that never answers and says nothing about why - so it is worth knowing here, where
-    /// there is still a build to say it in and a slower way to carry on.
+    /// by answering <c>CreateChecker</c> with <c>LoadFailed</c>, which leaves every snippet on the
+    /// page without a compiler - so it is worth knowing here, where there is still a build to say
+    /// it in and a slower way to carry on.
     /// </remarks>
     /// <param name="browser">What the compiler in the browser is, when it says.</param>
     /// <param name="modules">The <c>fable_modules</c> directory a precompile produced.</param>

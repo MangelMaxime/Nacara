@@ -1,5 +1,5 @@
 import { config, presetFiles, presetShell, target } from "./config.js";
-import { boot, expect, post, uuid } from "./fable.js";
+import { ask, boot, speak } from "./fable.js";
 import * as Editor from "./editor.js";
 import { colour } from "./highlighting.js";
 import { format } from "./tooltip.js";
@@ -10,10 +10,12 @@ const FILE = "Snippet.fs";
 // One worker holds one project at a time, and every block calls its file Snippet.fs.
 let holder = null;
 
-// ParsedCode carries no id, so two parses at once would each take whichever answer arrived first.
+// The worker keeps one checker, in one language, so its requests go one at a time.
 let speaking = Promise.resolve();
 
 const ignore = () => {};
+
+const shown = (diagnostics) => (diagnostics ?? []).filter((item) => item.Severity !== "hidden");
 
 const modifier = () => (/Mac|iPhone|iPad|iPod/.test(navigator.platform ?? "") ? "\u2318" : "Ctrl");
 
@@ -24,7 +26,6 @@ const el = (tag, className, text) => {
     return node;
 };
 
-// Fable.Standalone lowercases the glyph, so these keys are lowercase.
 const GLYPHS = {
     class: "class",
     enum: "enum",
@@ -209,7 +210,7 @@ export class Snippet {
             await this.compile();
         } catch (error) {
             this.say("failed");
-            this.log(Array.isArray(error) ? String(error[1]) : String(error), "error");
+            this.log(error?.message ?? String(error), "error");
         } finally {
             this.runButton.disabled = false;
         }
@@ -373,10 +374,16 @@ export class Snippet {
     async compile() {
         const emit = this.presetModules ? [FILE] : [];
 
-        holder = this;
-        post(["CompileFiles", this.files(), emit, this.target.language, []]);
         const startedAt = Date.now();
-        const [, codes, , errors, stats] = await expect("CompilationsFinished");
+
+        const request = async () => {
+            await speak(this.target.language);
+            return ask("CompileFiles", { Files: this.files(), FilesToEmit: emit });
+        };
+
+        speaking = speaking.catch(ignore).then(request);
+        const { Code: codes, Diagnostics, Stats: stats } = await speaking;
+        const errors = shown(Diagnostics);
 
         this.record(stats, Date.now() - startedAt, emit);
 
@@ -384,17 +391,17 @@ export class Snippet {
         console_.style.minHeight = `${console_.getBoundingClientRect().height}px`;
 
         console_.replaceChildren(
-            ...(errors ?? []).map((error) =>
+            ...errors.map((error) =>
                 this.line(
-                    `${error.IsWarning ? "warning" : "error"} ${error.FileName}(${error.StartLine},${error.StartColumn}): ${error.Message}`,
-                    error.IsWarning ? "warning" : "error",
+                    `${error.Severity} ${error.FileName}(${error.StartLine},${error.StartColumn}): ${error.Message}`,
+                    error.Severity === "info" ? null : error.Severity,
                 ),
             ),
         );
 
         this.paintDiagnostics(errors);
 
-        if ((errors ?? []).some((error) => !error.IsWarning)) {
+        if (errors.some((error) => error.Severity === "error")) {
             this.say("did not compile");
             this.show("console");
             return;
@@ -452,14 +459,14 @@ export class Snippet {
     }
 
     async parse() {
-        const ask = async () => {
+        const request = async () => {
             holder = this;
-            post(["ParseFile", FILE, this.files(), []]);
-            const [, errors] = await expect("ParsedCode");
-            this.paintDiagnostics(errors);
+            await speak(this.target.language);
+            const { Diagnostics } = await ask("ParseFile", { File: FILE, Files: this.files() });
+            this.paintDiagnostics(shown(Diagnostics));
         };
 
-        speaking = speaking.catch(ignore).then(ask);
+        speaking = speaking.catch(ignore).then(request);
         return speaking;
     }
 
@@ -474,14 +481,14 @@ export class Snippet {
 
         const doc = this.view.state.doc;
 
-        const diagnostics = (errors ?? [])
+        const diagnostics = errors
             .filter((error) => !error.FileName || error.FileName === FILE)
             .map((error) => {
                 const from = Editor.offsetOf(doc, error.StartLine, error.StartColumn);
                 return {
                     from,
                     to: Math.max(Editor.offsetOf(doc, error.EndLine, error.EndColumn), from + 1),
-                    severity: error.IsWarning ? "warning" : "error",
+                    severity: error.Severity,
                     message: error.Message,
                 };
             });
@@ -494,12 +501,15 @@ export class Snippet {
 
         await this.held();
 
-        const { line, column, lineText } = Editor.at1(view, pos);
-        const id = uuid();
-        post(["GetTooltipForFile", id, FILE, line, column, lineText]);
-        const [, , lines] = await expect("FoundTooltip", id);
+        const { line, column, lineText } = Editor.positionAt(view, pos);
+        const answer = await ask("GetTooltip", {
+            File: FILE,
+            Line: line,
+            Column: column,
+            LineText: lineText,
+        });
 
-        const { signature, doc, meta } = format(lines);
+        const { signature, doc, meta } = format(answer.Tooltips);
         if (!signature.length && !doc.length) return null;
 
         const word = view.state.wordAt(pos);
@@ -531,7 +541,6 @@ export class Snippet {
         };
     }
 
-    // Fable.Standalone answers with a name and a glyph and nothing else.
     async complete(ctx) {
         if (!this.ideReady) return null;
 
@@ -540,10 +549,14 @@ export class Snippet {
 
         await this.held();
 
-        const { line, column, lineText } = Editor.at1(ctx.view, ctx.pos);
-        const id = uuid();
-        post(["GetCompletionsForFile", id, FILE, line, column, lineText]);
-        const [, , items] = await expect("FoundCompletions", id);
+        const { line, column, lineText } = Editor.positionAt(ctx.view, ctx.pos);
+        const answer = await ask("GetCompletions", {
+            File: FILE,
+            Line: line,
+            Column: column,
+            LineText: lineText,
+        });
+        const items = answer.Items;
 
         if (!items?.length) return null;
 
@@ -551,10 +564,12 @@ export class Snippet {
 
         return {
             from: ctx.pos - segment.length,
-            options: items.map((item) => {
-                const glyph = String(Array.isArray(item.Glyph) ? item.Glyph[0] : item.Glyph);
-                return { label: item.Name, type: GLYPHS[glyph.toLowerCase()] ?? "text" };
-            }),
+            options: items.map((item) => ({
+                label: item.NameInList,
+                apply: item.NameInCode,
+                detail: item.FullName,
+                type: GLYPHS[item.Glyph] ?? "text",
+            })),
         };
     }
 }

@@ -11,13 +11,12 @@ export async function load() {
 
 export const editor = () => module_;
 
-// Into the worker, line and column are both 1-based
-export const at1 = (view, pos) => {
+// The worker's lines are 1-based and its columns 0-based, both ways.
+export const positionAt = (view, pos) => {
     const line = view.state.doc.lineAt(pos);
-    return { line: line.number, column: pos - line.from + 1, lineText: line.text };
+    return { line: line.number, column: pos - line.from, lineText: line.text };
 };
 
-// Coming back out, lines are 1-based but columns are 0-based.
 export const offsetOf = (doc, line, column) =>
     Math.min(doc.line(Math.max(1, Math.min(line, doc.lines))).from + column, doc.length);
 

@@ -440,13 +440,13 @@ let all =
 
                         File.WriteAllText(
                             Path.Combine(directory, "precompiled_info.json"),
-                            """{"CompilerVersion":"5.15.0","Files":{}}"""
+                            """{"CompilerVersion":"6.0.1","FableLibDir":"./fable_modules/fable-library-js.6.0.1","Files":{}}"""
                         )
 
                         directory
 
                     assertThat
-                        (Vendor.agrees (Some "5.15.0") modules)
+                        (Vendor.agrees (Some "6.0.1") modules)
                         (tag "the Fable that wrote it is the one that will read it"
                          >> isEqualTo (Ok()))
 
@@ -455,14 +455,130 @@ let all =
                         (tag "a compiler that does not publish its Fable is taken at its word"
                          >> isEqualTo (Ok()))
 
-                    match Vendor.agrees (Some "5.14.0") modules with
+                    match Vendor.agrees (Some "6.0.0") modules with
                     | Ok() -> failwith "a mismatch should not have been accepted"
                     | Error message ->
                         assertThat
-                            (message.Contains "5.15.0"
-                             && message.Contains "5.14.0"
+                            (message.Contains "6.0.1"
+                             && message.Contains "6.0.0"
                              && message.Contains "fableTool")
                             (tag "and a mismatch names both, and the way back" >> isTrue)
+            )
+
+            test (
+                "a precompile is served from where it was written, on the compiler's fable-library",
+                fun _ ->
+                    let out =
+                        Path.Combine(
+                            Path.GetTempPath(),
+                            "nacara-tests",
+                            System.Guid.NewGuid().ToString "N",
+                            "out"
+                        )
+
+                    let modules = Path.Combine(out, "fable_modules")
+
+                    let write (relative: string) (content: string) =
+                        let path = Path.Combine(out, relative)
+                        Directory.CreateDirectory(Path.GetDirectoryName path) |> ignore
+                        File.WriteAllText(path, content)
+
+                    write
+                        "fable_modules/precompiled_info.json"
+                        """{
+  "CompilerVersion": "6.0.1",
+  "FableLibDir": "./fable_modules/fable-library-js.6.0.1",
+  "Files": {
+    "/src/Library.fs": { "RootModule": "Library", "OutPath": ["Some", "./Library.js"] },
+    "/src/Types.fs": { "RootModule": "Types", "OutPath": null }
+  },
+  "InlineExprHeaders": ["Library_double"],
+  "References": [
+    { "Name": "Browser.Dom", "Path": "./fable_modules/references/Browser.Dom.dll", "PackageId": null, "Version": null }
+  ]
+}"""
+
+                    write
+                        "Library.js"
+                        """import { map } from "./fable_modules/fable-library-js.6.0.1/List.js";"""
+
+                    write "fable_modules/fable-library-js.6.0.1/List.js" "export {};"
+                    write "fable_modules/inline_exprs/inline_exprs_0.browser.json" "[]"
+                    write "fable_modules/references/Browser.Dom.dll" ""
+                    write "fable_modules/Fable.Precompiled.dll" ""
+
+                    let info = Vendor.precompiledInfo modules
+
+                    assertThat
+                        info.Files
+                        (tag
+                            "an output path is relative to the output, and a file with none has none"
+                         >> isEqualTo
+                             [
+                                 {
+                                     Vendor.Source = "/src/Library.fs"
+                                     RootModule = "Library"
+                                     OutPath = Some "Library.js"
+                                 }
+                                 {
+                                     Vendor.Source = "/src/Types.fs"
+                                     RootModule = "Types"
+                                     OutPath = None
+                                 }
+                             ])
+
+                    assertThat
+                        info.References
+                        (tag "and so is each reference"
+                         >> isEqualTo
+                             [
+                                 {
+                                     Vendor.Name = "Browser.Dom"
+                                     Vendor.Assembly = "fable_modules/references/Browser.Dom.dll"
+                                 }
+                             ])
+
+                    let layout = Vendor.layout "4.0.0" "2.0.0" (Some "tag")
+                    let assets = Vendor.precompiledAssets layout modules
+
+                    let destinations =
+                        assets
+                        |> List.map (
+                            function
+                            | CopyFile(_, destination)
+                            | WriteText(_, destination) -> RelativePath.value destination
+                            | _ -> ""
+                        )
+                        |> List.sort
+
+                    let under = $"%s{Vendor.Directory}/precompiled/tag/"
+
+                    assertThat
+                        destinations
+                        (tag "the precompile's own fable-library is left behind"
+                         >> isEqualTo (
+                             [
+                                 "Library.js"
+                                 "fable_modules/Fable.Precompiled.dll.txt"
+                                 "fable_modules/inline_exprs/inline_exprs_0.browser.json"
+                                 "fable_modules/references/Browser.Dom.dll.txt"
+                             ]
+                             |> List.map (fun path -> under + path)
+                             |> List.sort
+                         ))
+
+                    let library =
+                        assets
+                        |> List.pick (
+                            function
+                            | WriteText(text, _) -> Some text
+                            | _ -> None
+                        )
+
+                    assertThat
+                        library
+                        (tag "and its imports point at the compiler's"
+                         >> isEqualTo """import { map } from "fable-library-js/List.js";""")
             )
 
             test (

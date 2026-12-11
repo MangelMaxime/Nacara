@@ -57,12 +57,23 @@ module internal LiveExampleConfig =
                     "files",
                     Encode.list
                         [
-                            for path, rootModule, outPath in info.Files ->
+                            for file in info.Files ->
                                 Encode.object
                                     [
-                                        "path", Encode.string path
-                                        "rootModule", Encode.string rootModule
-                                        "outPath", Encode.string outPath
+                                        "path", Encode.string file.Source
+                                        "rootModule", Encode.string file.RootModule
+                                        "outPath", Encode.lossyOption Encode.string file.OutPath
+                                    ]
+                        ]
+                    "assembly", Encode.string Vendor.PrecompiledAssembly
+                    "references",
+                    Encode.list
+                        [
+                            for reference in info.References ->
+                                Encode.object
+                                    [
+                                        "name", Encode.string reference.Name
+                                        "path", Encode.string reference.Assembly
                                     ]
                         ]
                     "inlineExprHeaders",

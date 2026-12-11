@@ -308,8 +308,10 @@ Snippets compile with the version this plugin was built against. Name your own t
 without waiting for a release here:
 
 ```fsharp
-|> LiveExample.registerWith (LiveExample.fable (Pinned("3.1.0", "2.1.0")))
+|> LiveExample.registerWith (LiveExample.fable (Pinned("4.0.0-beta.9", "2.2.1")))
 ```
+
+This plugin needs fable-standalone 4.0.0-beta.9 or later, which is Fable 6.
 
 :::caution Important
 The versions here are not the one coming from Fable CLI on NuGet but the version of

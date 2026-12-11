@@ -1,28 +1,26 @@
-// The protocol is an F# union serialised by Thoth: every message is a JSON array carried as a string.
+// The protocol is described in the README of @fable-org/fable-standalone: every message is the JSON of [name, fields].
 
 import { at } from "./paths.js";
-import { config, load } from "./config.js";
+import { config, load, target } from "./config.js";
 
-// crypto.randomUUID exists only in a secure context; the worker still decodes this field with Guid.TryParse.
-export function uuid() {
-    if (crypto.randomUUID) return crypto.randomUUID();
+const FAILURES = new Set(["LoadFailed", "CompilerCrashed", "InvalidRequest"]);
 
-    const bytes = crypto.getRandomValues(new Uint8Array(16));
-    bytes[6] = (bytes[6] & 0x0f) | 0x40;
-    bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    const hex = [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
-    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-}
+const BROWSER_REFS = ["Browser.Dom", "Browser.Blob", "Browser.Event", "Browser.WebStorage"];
 
 let worker = null;
 let booting = null;
-const waiters = [];
+let language = null;
+let lastId = 0;
+const waiting = new Map();
 
-export const post = (message) => worker.postMessage(JSON.stringify(message));
+export function ask(name, fields = {}) {
+    const Id = ++lastId;
 
-// Requests that can be in flight more than once at a time carry a Guid.
-export const expect = (name, id) =>
-    new Promise((resolve, reject) => waiters.push({ name, id, resolve, reject }));
+    return new Promise((resolve, reject) => {
+        waiting.set(Id, { resolve, reject });
+        worker.postMessage(JSON.stringify([name, { ...fields, Id }]));
+    });
+}
 
 function receive(event) {
     if (typeof event.data !== "string" || !event.data) return;
@@ -34,34 +32,25 @@ function receive(event) {
         return;
     }
 
-    const [name] = message;
-    const failed = name === "CompilerCrashed" || name === "LoadFailed";
-    const index = waiters.findIndex(
-        (waiter) =>
-            failed ||
-            (waiter.name === name && (waiter.id === undefined || waiter.id === message[1])),
-    );
+    const [name, fields] = message;
+    const waiter = waiting.get(fields?.Id);
+    if (!waiter) return;
 
-    if (index < 0) return;
+    waiting.delete(fields.Id);
 
-    const waiter = waiters.splice(index, 1)[0];
-    (failed ? waiter.reject : waiter.resolve)(message);
+    if (FAILURES.has(name)) {
+        waiter.reject(new Error(`${name}: ${fields.Message}`));
+    } else {
+        waiter.resolve({ name, ...fields });
+    }
 }
 
 // Path is what Fable matches a source file on, not somewhere to fetch from.
-async function precompiled() {
+function precompiled() {
     const info = config().precompiled;
     if (!info) return null;
 
-    // F# keeps an inline member's body out of the assembly.
-    const chunks = await Promise.all(
-        (info.inlineExprChunks ?? []).map((chunk) =>
-            fetch(at(`${config().precompiledAt}/${chunk}`)).then((response) => {
-                if (!response.ok) throw new Error(`${chunk}: ${response.status}`);
-                return response.text();
-            }),
-        ),
-    );
+    const url = (path) => at(`${config().precompiledAt}/${path}`);
 
     if (config().verbose) {
         console.debug(
@@ -75,11 +64,28 @@ async function precompiled() {
         Files: info.files.map((file) => ({
             Path: file.path,
             RootModule: file.rootModule,
-            OutPath: at(`${config().precompiledAt}/${file.outPath}`),
+            OutPath: file.outPath ? url(file.outPath) : null,
         })),
         InlineExprHeaders: info.inlineExprHeaders ?? [],
-        InlineExprChunks: chunks,
+        InlineExprChunkUrls: (info.inlineExprChunks ?? []).map(url),
     };
+}
+
+function extraRefs() {
+    const info = config().precompiled;
+    const suffix = config().assemblySuffix;
+    const url = (path) => at(`${config().precompiledAt}/${path}${suffix}`);
+
+    if (!info) return BROWSER_REFS.map((Name) => ({ Name }));
+
+    const references = info.references ?? [];
+    const own = new Set(references.map((reference) => reference.name));
+
+    return [
+        ...BROWSER_REFS.filter((Name) => !own.has(Name)).map((Name) => ({ Name })),
+        ...references.map((reference) => ({ Name: reference.name, Url: url(reference.path) })),
+        { Name: "Fable.Precompiled", Url: url(info.assembly) },
+    ];
 }
 
 export function boot() {
@@ -90,21 +96,30 @@ export function boot() {
 
         worker = new Worker(at(`${config().compiler}/worker.min.js`)); // classic: it importScripts the compiler
         worker.onmessage = receive;
+        language = target().language;
 
-        const extraRefs = ["Browser.Dom", "Browser.Blob", "Browser.Event", "Browser.WebStorage"];
-
-        if (config().precompiled) extraRefs.push("Fable.Precompiled");
-
-        post([
-            "CreateChecker",
-            at(config().refs),
-            extraRefs,
-            config().assemblySuffix,
-            [],
-            await precompiled(),
-        ]);
-        await expect("Loaded");
+        await ask("CreateChecker", {
+            RefsDirUrl: at(config().refs),
+            Language: language,
+            OtherFSharpOptions: [],
+            ExtraRefs: extraRefs(),
+            RefsExtraSuffix: config().assemblySuffix,
+            PrecompiledInfo: precompiled(),
+        });
     })();
 
+    booting.catch(() => {
+        worker?.terminate();
+        booting = null;
+    });
+
     return booting;
+}
+
+// The checker is made for one language, which also sets the FABLE_COMPILER_<LANGUAGE> define.
+export async function speak(wanted) {
+    if (wanted === language) return;
+
+    await ask("ChangeOptions", { Language: wanted, OtherFSharpOptions: [] });
+    language = wanted;
 }
