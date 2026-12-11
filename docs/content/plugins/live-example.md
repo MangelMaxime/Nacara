@@ -144,6 +144,17 @@ Name one yourself to override what ships, or to colour a language Fable does not
 That is the same declaration the [highlighting plugin](highlight/treesitter.md) takes, built once
 into the same cache, so a site already colouring Gleam blocks hands over the grammar it has.
 
+## The browser
+
+Every snippet can use [Glutinum.Web](https://www.nuget.org/packages/Glutinum.Web), the bindings to
+the DOM and the web APIs:
+
+```fsharp
+open type Glutinum.Web.Exports
+
+document.title <- "Hello"
+```
+
 ## Presets
 
 A preset is what a snippet gets on top of F# and the browser: code to `open`, a library to call, a

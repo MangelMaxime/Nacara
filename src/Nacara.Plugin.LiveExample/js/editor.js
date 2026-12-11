@@ -14,7 +14,7 @@ export const editor = () => module_;
 // The worker's lines are 1-based and its columns 0-based, both ways.
 export const positionAt = (view, pos) => {
     const line = view.state.doc.lineAt(pos);
-    return { line: line.number, column: pos - line.from, lineText: line.text };
+    return { Line: line.number, Column: pos - line.from, LineText: line.text };
 };
 
 export const offsetOf = (doc, line, column) =>

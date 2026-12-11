@@ -59,7 +59,7 @@ drift from the code it documents.</p>
 </div>
 
 ```fsharp live
-open Browser.Dom
+open type Glutinum.Web.Exports
 open Demo
 
 // Point and distance come from this site's preset, so the type-checker answers for them.
@@ -80,12 +80,15 @@ let dots =
     |> List.map (fun p -> $"<circle cx='%.0f{p.X}' cy='%.0f{p.Y}' r='6' fill='#6669d7' />")
     |> String.concat ""
 
-document.getElementById("app").innerHTML <-
-    $"<h2>%.1f{travelled} units travelled</h2>"
-    + "<svg viewBox='0 0 200 90' width='320' height='144'>"
-    + $"<polyline points='%s{line}' fill='none' stroke='#6669d7' stroke-width='2' />"
-    + dots
-    + "</svg>"
+match document.getElementById "app" with
+| Some app ->
+    app.innerHTML <-
+        $"<h2>%.1f{travelled} units travelled</h2>"
+        + "<svg viewBox='0 0 200 90' width='320' height='144'>"
+        + $"<polyline points='%s{line}' fill='none' stroke='#6669d7' stroke-width='2' />"
+        + dots
+        + "</svg>"
+| None -> ()
 ```
 
 <section>

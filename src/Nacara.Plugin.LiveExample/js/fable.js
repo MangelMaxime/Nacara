@@ -5,8 +5,6 @@ import { config, load, target } from "./config.js";
 
 const FAILURES = new Set(["LoadFailed", "CompilerCrashed", "InvalidRequest"]);
 
-const BROWSER_REFS = ["Browser.Dom", "Browser.Blob", "Browser.Event", "Browser.WebStorage"];
-
 let worker = null;
 let booting = null;
 let language = null;
@@ -45,12 +43,12 @@ function receive(event) {
     }
 }
 
+const served = (path) => at(`${config().precompiledAt}/${path}`);
+
 // Path is what Fable matches a source file on, not somewhere to fetch from.
 function precompiled() {
     const info = config().precompiled;
     if (!info) return null;
-
-    const url = (path) => at(`${config().precompiledAt}/${path}`);
 
     if (config().verbose) {
         console.debug(
@@ -64,28 +62,11 @@ function precompiled() {
         Files: info.files.map((file) => ({
             Path: file.path,
             RootModule: file.rootModule,
-            OutPath: file.outPath ? url(file.outPath) : null,
+            OutPath: file.outPath ? served(file.outPath) : null,
         })),
-        InlineExprHeaders: info.inlineExprHeaders ?? [],
-        InlineExprChunkUrls: (info.inlineExprChunks ?? []).map(url),
+        InlineExprHeaders: info.inlineExprHeaders,
+        InlineExprChunkUrls: info.inlineExprChunks.map(served),
     };
-}
-
-function extraRefs() {
-    const info = config().precompiled;
-    const suffix = config().assemblySuffix;
-    const url = (path) => at(`${config().precompiledAt}/${path}${suffix}`);
-
-    if (!info) return BROWSER_REFS.map((Name) => ({ Name }));
-
-    const references = info.references ?? [];
-    const own = new Set(references.map((reference) => reference.name));
-
-    return [
-        ...BROWSER_REFS.filter((Name) => !own.has(Name)).map((Name) => ({ Name })),
-        ...references.map((reference) => ({ Name: reference.name, Url: url(reference.path) })),
-        { Name: "Fable.Precompiled", Url: url(info.assembly) },
-    ];
 }
 
 export function boot() {
@@ -102,7 +83,10 @@ export function boot() {
             RefsDirUrl: at(config().refs),
             Language: language,
             OtherFSharpOptions: [],
-            ExtraRefs: extraRefs(),
+            ExtraRefs: config().extraRefs.map((item) => ({
+                Name: item.name,
+                Url: at(item.url),
+            })),
             RefsExtraSuffix: config().assemblySuffix,
             PrecompiledInfo: precompiled(),
         });

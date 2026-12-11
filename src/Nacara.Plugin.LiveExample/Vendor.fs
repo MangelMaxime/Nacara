@@ -319,6 +319,14 @@ module Vendor =
             InlineExprChunks: string list
         }
 
+    /// <summary>A path under <paramref name="root" />, written relative to it.</summary>
+    let private relativeTo (root: string) (path: string) =
+        let root = AbsolutePath.create root
+
+        AbsolutePath.combine root [ path ]
+        |> RelativePath.fromRoot root
+        |> RelativePath.value
+
     /// <summary>Read what <c>fable precompile</c> recorded.</summary>
     /// <param name="modules">The <c>fable_modules</c> directory a precompile produced.</param>
     let precompiledInfo (modules: string) =
@@ -327,8 +335,7 @@ module Vendor =
         use document = JsonDocument.Parse text
         let root = document.RootElement
 
-        let relative (path: string) =
-            Path.GetRelativePath(out, Path.GetFullPath(Path.Combine(out, path))).Replace("\\", "/")
+        let relative = relativeTo out
 
         // An F# option, written as null or as ["Some", value].
         let option (element: JsonElement) =
@@ -413,7 +420,7 @@ module Vendor =
 
         IO.Directory.EnumerateFiles(out, "*.*", IO.SearchOption.AllDirectories)
         |> Seq.filter carried
-        |> Seq.map (fun file -> Path.GetRelativePath(out, file).Replace("\\", "/"), file)
+        |> Seq.map (fun file -> relativeTo out file, file)
         |> Seq.sortBy fst
         |> Seq.iter (fun (relative, file) ->
             let name = Text.Encoding.UTF8.GetBytes relative
@@ -432,6 +439,22 @@ module Vendor =
     /// <summary>Where a precompiled library's assembly is, relative to its output.</summary>
     let PrecompiledAssembly = "fable_modules/Fable.Precompiled.dll"
 
+    /// <summary>The bindings to the DOM and the web APIs a snippet can use without a preset.</summary>
+    /// <remarks>Each is a NuGet package holding one assembly of the same name. Glutinum.Web
+    /// references Glutinum.Types.</remarks>
+    let WebReferences =
+        [
+            "Glutinum.Web", "1.0.0-beta.14"
+            "Glutinum.Types", "1.0.0-beta.12"
+        ]
+
+    /// <summary>Where one of <see cref="P:Nacara.Plugins.LiveExample.Vendor.WebReferences" /> is
+    /// served from, relative to <see cref="P:Nacara.Plugins.LiveExample.Vendor.Directory" />.</summary>
+    /// <param name="name">The assembly name.</param>
+    /// <param name="version">The version of its package.</param>
+    let webAssembly (name: string) (version: string) =
+        $"web/%s{name}/%s{version}/%s{name}.dll%s{AssemblySuffix}"
+
     /// <summary>The precompiled library, as files to emit.</summary>
     /// <remarks>
     /// Everything keeps the shape it was written in, so the relative imports inside it resolve on
@@ -441,10 +464,11 @@ module Vendor =
     /// </remarks>
     /// <param name="layout">Where this build of the compiler and library are served from.</param>
     /// <param name="modules">The <c>fable_modules</c> directory a precompile produced.</param>
-    let precompiledAssets (layout: Layout) (modules: string) =
+    /// <param name="info">What it recorded.</param>
+    let precompiledAssets (layout: Layout) (modules: string) (info: Precompiled) =
         let out = Path.GetDirectoryName modules
-        let info = precompiledInfo modules
-        let libraryName = Path.GetFileName(info.FableLibDir.TrimEnd '/')
+        let libraryDir = info.FableLibDir.TrimEnd '/'
+        let libraryName = Path.GetFileName libraryDir
 
         let library =
             Regex($@"(?:\.{{1,2}}/)+(?:fable_modules/)?%s{Regex.Escape libraryName}/")
@@ -465,9 +489,9 @@ module Vendor =
                 assembly reference.Assembly
 
             for file in IO.Directory.EnumerateFiles(out, "*.js", IO.SearchOption.AllDirectories) do
-                let relative = Path.GetRelativePath(out, file).Replace("\\", "/")
+                let relative = relativeTo out file
 
-                if not (relative.StartsWith(info.FableLibDir.TrimEnd '/' + "/")) then
+                if not (relative.StartsWith(libraryDir + "/")) then
                     let text = library.Replace(File.ReadAllText file, "fable-library-js/")
 
                     if text.Contains(libraryName + "/") then
@@ -499,6 +523,20 @@ module Vendor =
             Url = npm "@fable-org" "fable-standalone" version
             Archive = TarGzip
             Files = sentinel
+            Executable = []
+            Checksum = None
+        }
+
+    let private webOf (name: string, version: string) =
+        let id = name.ToLowerInvariant()
+
+        {
+            Name = id
+            Version = version
+            Url =
+                $"https://api.nuget.org/v3-flatcontainer/%s{id}/%s{version}/%s{id}.%s{version}.nupkg"
+            Archive = Zip
+            Files = [ $"%s{name}.dll" ]
             Executable = []
             Checksum = None
         }
@@ -604,12 +642,12 @@ module Vendor =
     /// it in and a slower way to carry on.
     /// </remarks>
     /// <param name="browser">What the compiler in the browser is, when it says.</param>
-    /// <param name="modules">The <c>fable_modules</c> directory a precompile produced.</param>
-    let agrees (browser: string option) (modules: string) =
+    /// <param name="info">What the precompile recorded.</param>
+    let agrees (browser: string option) (info: Precompiled) =
         match browser with
         | None -> Ok()
         | Some browser ->
-            let written = (precompiledInfo modules).CompilerVersion
+            let written = info.CompilerVersion
 
             if written = browser then
                 Ok()
@@ -695,4 +733,25 @@ module Vendor =
                 )
                 |> List.ofSeq
 
-            Ok(compiler @ assemblies, layout, fable)
+            let web =
+                WebReferences
+                |> List.map (fun (name, version) ->
+                    Tool.resolve (webOf (name, version))
+                    |> Result.map (fun directory ->
+                        copy (Path.Combine(directory, $"%s{name}.dll")) (webAssembly name version)
+                    )
+                )
+
+            let failed =
+                web
+                |> List.tryPick (
+                    function
+                    | Error message -> Some message
+                    | Ok _ -> None
+                )
+
+            match failed with
+            | Some message -> Error message
+            | None ->
+                let web = web |> List.choose Result.toOption
+                Ok(compiler @ assemblies @ web, layout, fable)

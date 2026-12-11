@@ -264,8 +264,10 @@ module LiveExample =
                     match precompiled with
                     | None -> None
                     | Some modules ->
-                        match Vendor.agrees browserFable modules with
-                        | Ok() -> Some modules
+                        let info = Vendor.precompiledInfo modules
+
+                        match Vendor.agrees browserFable info with
+                        | Ok() -> Some(modules, info)
                         | Error message ->
                             Log.warn
                                 $"A snippet carries its library rather than referencing it: %s{message}"
@@ -274,8 +276,8 @@ module LiveExample =
 
                 let registry =
                     match layout, precompiled with
-                    | Some layout, Some modules ->
-                        Vendor.precompiledAssets layout modules
+                    | Some layout, Some(modules, info) ->
+                        Vendor.precompiledAssets layout modules info
                         |> List.fold (fun acc asset -> Registry.asset asset acc) registry
                     | _ -> registry
 
@@ -328,7 +330,7 @@ module LiveExample =
                         (LiveExampleConfig.configuration
                             options
                             layout
-                            (precompiled |> Option.map Vendor.precompiledInfo)
+                            (precompiled |> Option.map snd)
                             presets)
                     |> ignore
                 )

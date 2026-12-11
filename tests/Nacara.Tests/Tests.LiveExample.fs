@@ -176,6 +176,24 @@ let all =
                     assertThat
                         (config.Contains "\"assemblySuffix\":\".txt\"")
                         (tag "the suffix the worker needs to find assemblies" >> isTrue)
+
+                    for name, version in Vendor.WebReferences do
+                        let url = Vendor.webAssembly name version
+
+                        assertThat
+                            (config.Contains $"{{\"name\":\"%s{name}\",\"url\":\"%s{url}\"}}")
+                            (tag $"%s{name} is offered to every snippet" >> isTrue)
+
+                        assertThat
+                            (File.Exists(
+                                Path.Combine(
+                                    AbsolutePath.value root,
+                                    "output",
+                                    Vendor.Directory,
+                                    url
+                                )
+                            ))
+                            (tag $"and %s{name} is emitted where the browser asks for it" >> isTrue)
             )
 
             /// The stylesheet config.json hands the browser for one preset, if any.
@@ -446,16 +464,16 @@ let all =
                         directory
 
                     assertThat
-                        (Vendor.agrees (Some "6.0.1") modules)
+                        (Vendor.agrees (Some "6.0.1") (Vendor.precompiledInfo modules))
                         (tag "the Fable that wrote it is the one that will read it"
                          >> isEqualTo (Ok()))
 
                     assertThat
-                        (Vendor.agrees None modules)
+                        (Vendor.agrees None (Vendor.precompiledInfo modules))
                         (tag "a compiler that does not publish its Fable is taken at its word"
                          >> isEqualTo (Ok()))
 
-                    match Vendor.agrees (Some "6.0.0") modules with
+                    match Vendor.agrees (Some "6.0.0") (Vendor.precompiledInfo modules) with
                     | Ok() -> failwith "a mismatch should not have been accepted"
                     | Error message ->
                         assertThat
@@ -494,7 +512,7 @@ let all =
   },
   "InlineExprHeaders": ["Library_double"],
   "References": [
-    { "Name": "Browser.Dom", "Path": "./fable_modules/references/Browser.Dom.dll", "PackageId": null, "Version": null }
+    { "Name": "Glutinum.Web", "Path": "./fable_modules/references/Glutinum.Web.dll", "PackageId": null, "Version": null }
   ]
 }"""
 
@@ -504,7 +522,7 @@ let all =
 
                     write "fable_modules/fable-library-js.6.0.1/List.js" "export {};"
                     write "fable_modules/inline_exprs/inline_exprs_0.browser.json" "[]"
-                    write "fable_modules/references/Browser.Dom.dll" ""
+                    write "fable_modules/references/Glutinum.Web.dll" ""
                     write "fable_modules/Fable.Precompiled.dll" ""
 
                     let info = Vendor.precompiledInfo modules
@@ -533,13 +551,13 @@ let all =
                          >> isEqualTo
                              [
                                  {
-                                     Vendor.Name = "Browser.Dom"
-                                     Vendor.Assembly = "fable_modules/references/Browser.Dom.dll"
+                                     Vendor.Name = "Glutinum.Web"
+                                     Vendor.Assembly = "fable_modules/references/Glutinum.Web.dll"
                                  }
                              ])
 
                     let layout = Vendor.layout "4.0.0" "2.0.0" (Some "tag")
-                    let assets = Vendor.precompiledAssets layout modules
+                    let assets = Vendor.precompiledAssets layout modules info
 
                     let destinations =
                         assets
@@ -561,7 +579,7 @@ let all =
                                  "Library.js"
                                  "fable_modules/Fable.Precompiled.dll.txt"
                                  "fable_modules/inline_exprs/inline_exprs_0.browser.json"
-                                 "fable_modules/references/Browser.Dom.dll.txt"
+                                 "fable_modules/references/Glutinum.Web.dll.txt"
                              ]
                              |> List.map (fun path -> under + path)
                              |> List.sort

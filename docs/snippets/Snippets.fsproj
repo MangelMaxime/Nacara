@@ -24,7 +24,5 @@
         <PackageReference Include="Thoth.Json.Core.Auto" Version="0.1.1" />
         <PackageReference Include="Thoth.Json.JavaScript" Version="0.5.0" />
         <PackageReference Include="Fable.Promise" Version="3.2.0" />
-        <PackageReference Include="Fable.Fetch" Version="2.7.0" />
-        <PackageReference Include="Fable.Browser.Dom" Version="2.18.1" />
     </ItemGroup>
 </Project>

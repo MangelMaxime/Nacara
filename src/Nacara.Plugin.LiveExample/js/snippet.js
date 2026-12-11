@@ -15,7 +15,12 @@ let speaking = Promise.resolve();
 
 const ignore = () => {};
 
-const shown = (diagnostics) => (diagnostics ?? []).filter((item) => item.Severity !== "hidden");
+const shown = (diagnostics) => diagnostics.filter((item) => item.Severity !== "hidden");
+
+function inTurn(request) {
+    speaking = speaking.catch(ignore).then(request);
+    return speaking;
+}
 
 const modifier = () => (/Mac|iPhone|iPad|iPod/.test(navigator.platform ?? "") ? "\u2318" : "Ctrl");
 
@@ -376,13 +381,11 @@ export class Snippet {
 
         const startedAt = Date.now();
 
-        const request = async () => {
-            await speak(this.target.language);
-            return ask("CompileFiles", { Files: this.files(), FilesToEmit: emit });
-        };
-
-        speaking = speaking.catch(ignore).then(request);
-        const { Code: codes, Diagnostics, Stats: stats } = await speaking;
+        const {
+            Code: codes,
+            Diagnostics,
+            Stats: stats,
+        } = await inTurn(() => this.send("CompileFiles", { FilesToEmit: emit }));
         const errors = shown(Diagnostics);
 
         this.record(stats, Date.now() - startedAt, emit);
@@ -458,16 +461,17 @@ export class Snippet {
         this.parseTimer = setTimeout(() => this.parse().catch(() => {}), 400);
     }
 
-    async parse() {
-        const request = async () => {
-            holder = this;
-            await speak(this.target.language);
-            const { Diagnostics } = await ask("ParseFile", { File: FILE, Files: this.files() });
-            this.paintDiagnostics(shown(Diagnostics));
-        };
+    async send(name, fields) {
+        await speak(this.target.language);
+        return ask(name, { ...fields, Files: this.files() });
+    }
 
-        speaking = speaking.catch(ignore).then(request);
-        return speaking;
+    async parse() {
+        return inTurn(async () => {
+            holder = this;
+            const { Diagnostics } = await this.send("ParseFile", { File: FILE });
+            this.paintDiagnostics(shown(Diagnostics));
+        });
     }
 
     async held() {
@@ -501,13 +505,7 @@ export class Snippet {
 
         await this.held();
 
-        const { line, column, lineText } = Editor.positionAt(view, pos);
-        const answer = await ask("GetTooltip", {
-            File: FILE,
-            Line: line,
-            Column: column,
-            LineText: lineText,
-        });
+        const answer = await ask("GetTooltip", { File: FILE, ...Editor.positionAt(view, pos) });
 
         const { signature, doc, meta } = format(answer.Tooltips);
         if (!signature.length && !doc.length) return null;
@@ -549,14 +547,10 @@ export class Snippet {
 
         await this.held();
 
-        const { line, column, lineText } = Editor.positionAt(ctx.view, ctx.pos);
-        const answer = await ask("GetCompletions", {
+        const { Items: items } = await ask("GetCompletions", {
             File: FILE,
-            Line: line,
-            Column: column,
-            LineText: lineText,
+            ...Editor.positionAt(ctx.view, ctx.pos),
         });
-        const items = answer.Items;
 
         if (!items?.length) return null;
 

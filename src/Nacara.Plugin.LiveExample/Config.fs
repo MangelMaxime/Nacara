@@ -65,17 +65,6 @@ module internal LiveExampleConfig =
                                         "outPath", Encode.lossyOption Encode.string file.OutPath
                                     ]
                         ]
-                    "assembly", Encode.string Vendor.PrecompiledAssembly
-                    "references",
-                    Encode.list
-                        [
-                            for reference in info.References ->
-                                Encode.object
-                                    [
-                                        "name", Encode.string reference.Name
-                                        "path", Encode.string reference.Assembly
-                                    ]
-                        ]
                     "inlineExprHeaders",
                     Encode.list (info.InlineExprHeaders |> List.map Encode.string)
                     "inlineExprChunks",
@@ -98,8 +87,40 @@ module internal LiveExampleConfig =
 
         let defaultPreset = options.Presets |> List.tryFind _.IsDefault |> Option.map _.Name
 
-        let path (choose: Vendor.Layout -> string) =
-            layout |> Option.map choose |> Option.defaultValue "" |> Encode.string
+        let at (choose: Vendor.Layout -> string) =
+            layout |> Option.map choose |> Option.defaultValue ""
+
+        let path choose = at choose |> Encode.string
+
+        let extraRefs =
+            let reference (name: string) (url: string) =
+                Encode.object
+                    [
+                        "name", Encode.string name
+                        "url", Encode.string url
+                    ]
+
+            let served (relative: string) =
+                $"%s{at _.Precompiled}/%s{relative}%s{Vendor.AssemblySuffix}"
+
+            let own =
+                precompiled
+                |> Option.map (fun info -> info.References |> List.map _.Name |> set)
+                |> Option.defaultValue Set.empty
+
+            [
+                for name, version in Vendor.WebReferences do
+                    if not (own.Contains name) then
+                        reference name (Vendor.webAssembly name version)
+
+                match precompiled with
+                | None -> ()
+                | Some info ->
+                    for item in info.References do
+                        reference item.Name (served item.Assembly)
+
+                    reference "Fable.Precompiled" (served Vendor.PrecompiledAssembly)
+            ]
 
         Encode.object
             [
@@ -107,6 +128,7 @@ module internal LiveExampleConfig =
                 "refs", path _.Refs
                 "precompiledAt", path _.Precompiled
                 "assemblySuffix", Encode.string Vendor.AssemblySuffix
+                "extraRefs", Encode.list extraRefs
                 "highlighting", Encode.string highlighting
                 "tab", Encode.lossyOption Encode.string tab
                 "stats", Encode.bool options.Stats
