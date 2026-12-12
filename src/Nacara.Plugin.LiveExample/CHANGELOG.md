@@ -1,5 +1,5 @@
 ---
-last_commit_released: 227c0ba09eabde87d69ce68b279bda47977f7bb3
+last_commit_released: cc4fc72ba0302823831a9acb73a147c91f7e9b99
 depends_on:
   - ../Nacara.Plugin.Highlight.TreeSitter/
 ---
@@ -13,6 +13,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 This changelog is generated using [EasyBuild.ShipIt](https://github.com/easybuild-org/EasyBuild.ShipIt).
 
 ⚠ Only edit the front matter metadata at the top of this file. All other changes will be overwritten when a new release is created.
+
+## 1.0.0-beta.14 - 2026-12-12
+
+### 🏗️ Breaking changes
+
+* *(live-example)* Compile snippets with Fable 6 ([a20521c](https://github.com/MangelMaxime/Nacara/commit/a20521c5063792dc550916250e2173f4231c1189))
+* *(live-example)* Give snippets Glutinum.Web instead of Fable.Browser ([cc4fc72](https://github.com/MangelMaxime/Nacara/commit/cc4fc72ba0302823831a9acb73a147c91f7e9b99))
+
+<strong><small>[View changes on Github](https://github.com/MangelMaxime/Nacara/compare/227c0ba09eabde87d69ce68b279bda47977f7bb3..cc4fc72ba0302823831a9acb73a147c91f7e9b99)</small></strong>
 
 ## 1.0.0-beta.13 - 2026-12-09
 
