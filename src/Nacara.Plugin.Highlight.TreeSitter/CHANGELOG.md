@@ -1,5 +1,5 @@
 ---
-last_commit_released: 227c0ba09eabde87d69ce68b279bda47977f7bb3
+last_commit_released: 3b37908c9ab7270c83e3f5647b9fe7b3286ffc68
 ---
 
 # Changelog
@@ -11,6 +11,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 This changelog is generated using [EasyBuild.ShipIt](https://github.com/easybuild-org/EasyBuild.ShipIt).
 
 ⚠ Only edit the front matter metadata at the top of this file. All other changes will be overwritten when a new release is created.
+
+## 1.0.0-beta.6 - 2026-12-15
+
+### 🚀 Features
+
+* *(treesitter)* Update the F# grammar to v0.3.1 (#293) ([3b37908](https://github.com/MangelMaxime/Nacara/commit/3b37908c9ab7270c83e3f5647b9fe7b3286ffc68))
+
+<strong><small>[View changes on Github](https://github.com/MangelMaxime/Nacara/compare/227c0ba09eabde87d69ce68b279bda47977f7bb3..3b37908c9ab7270c83e3f5647b9fe7b3286ffc68)</small></strong>
 
 ## 1.0.0-beta.5 - 2026-12-09
 
