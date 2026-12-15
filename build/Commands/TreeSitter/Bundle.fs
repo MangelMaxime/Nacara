@@ -54,11 +54,11 @@ let private grammars =
         from
             "fsharp"
             "https://github.com/MangelMaxime/tree-sitter-fsharp"
-            "0b3d985a0e7270396b59941c44d9ff044ff98d5e"
+            "42f3229098985af3a5755b05d707d8dfaa8512c5"
         from
             "fsharp_signature"
             "https://github.com/MangelMaxime/tree-sitter-fsharp"
-            "0b3d985a0e7270396b59941c44d9ff044ff98d5e"
+            "42f3229098985af3a5755b05d707d8dfaa8512c5"
         |> inDirectory "signature"
         // Relative to the subdirectory, and the default lookup would find the implementation grammar's queries.
         |> withQueries "../queries/signature/highlights.scm"
