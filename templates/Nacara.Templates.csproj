@@ -12,7 +12,6 @@
         <EnableDefaultItems>false</EnableDefaultItems>
         <NoWarn>$(NoWarn);NU5128</NoWarn>
         <GenerateDocumentationFile>false</GenerateDocumentationFile>
-        <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
     </PropertyGroup>
     <ItemGroup>
         <Content Include="nacara-docs/**/*" Exclude="nacara-docs/**/bin/**;nacara-docs/**/obj/**" />
