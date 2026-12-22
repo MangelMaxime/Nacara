@@ -1,5 +1,5 @@
 ---
-last_commit_released: 674a7ba831f47634ebe9011e49ad75f1e941834c
+last_commit_released: cef49464c02d13926a873b1cce7fe09ee093f67e
 depends_on:
   - ../Nacara.Theme.Core/
 ---
@@ -13,6 +13,18 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 This changelog is generated using [EasyBuild.ShipIt](https://github.com/easybuild-org/EasyBuild.ShipIt).
 
 ⚠ Only edit the front matter metadata at the top of this file. All other changes will be overwritten when a new release is created.
+
+## 1.0.0-beta.3 - 2026-12-22
+
+### 🐞 Bug Fixes
+
+* *(deps)* Update YamlDotNet to 18.1.2 (#295) ([7418397](https://github.com/MangelMaxime/Nacara/commit/74183978666b40e1fe0a908706b6d9932c8b4aac))
+
+### 🔗 Dependencies
+
+* `src/Nacara.Theme.Core` updated to 1.0.0-beta.2
+
+<strong><small>[View changes on Github](https://github.com/MangelMaxime/Nacara/compare/674a7ba831f47634ebe9011e49ad75f1e941834c..cef49464c02d13926a873b1cce7fe09ee093f67e)</small></strong>
 
 ## 1.0.0-beta.2 - 2026-12-03
 

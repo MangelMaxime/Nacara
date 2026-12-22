@@ -1,5 +1,5 @@
 ---
-last_commit_released: 6efadbf1cf18bfcc3d5a8805bf6f4c07c7d3c9f1
+last_commit_released: cef49464c02d13926a873b1cce7fe09ee093f67e
 ---
 
 # Changelog
@@ -11,6 +11,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 This changelog is generated using [EasyBuild.ShipIt](https://github.com/easybuild-org/EasyBuild.ShipIt).
 
 ⚠ Only edit the front matter metadata at the top of this file. All other changes will be overwritten when a new release is created.
+
+## 1.0.0-beta.5 - 2026-12-22
+
+### 🐞 Bug Fixes
+
+* *(deps)* Update YamlDotNet to 18.1.2 (#295) ([7418397](https://github.com/MangelMaxime/Nacara/commit/74183978666b40e1fe0a908706b6d9932c8b4aac))
+
+<strong><small>[View changes on Github](https://github.com/MangelMaxime/Nacara/compare/6efadbf1cf18bfcc3d5a8805bf6f4c07c7d3c9f1..cef49464c02d13926a873b1cce7fe09ee093f67e)</small></strong>
 
 ## 1.0.0-beta.4 - 2026-12-09
 
