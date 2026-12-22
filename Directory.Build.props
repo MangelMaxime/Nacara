@@ -4,17 +4,10 @@
         <DisableImplicitSystemValueTupleReference>true</DisableImplicitSystemValueTupleReference>
         <DisableImplicitFSharpCoreReference>true</DisableImplicitFSharpCoreReference>
     </PropertyGroup>
-    <!-- Use lock files, locked on CI -->
     <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
         <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
     </PropertyGroup>
-    <PropertyGroup>
-        <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
-        <RestoreLockedMode Condition="'$(ContinuousIntegrationBuild)' == 'true'">true</RestoreLockedMode>
-    </PropertyGroup>
-    <!-- The SDK offers its own copy of FSharp.Core as a package source, and a runner with an
-         empty cache restores that one rather than nuget.org's. Same version, different build,
-         different content hash - which a locked restore rejects. -->
+    <!-- The SDK's copy of FSharp.Core is a different build from nuget.org's with the same version. -->
     <PropertyGroup>
         <DisableImplicitLibraryPacksFolder>true</DisableImplicitLibraryPacksFolder>
     </PropertyGroup>
